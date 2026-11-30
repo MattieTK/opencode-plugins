@@ -1,0 +1,47 @@
+{
+  "name": "@mattietk/opencode-clef-guard",
+  "version": "0.1.0",
+  "description": "OpenCode plugin that uses Cloudflare's Clef decision model to judge how risky an agent action is and only asks you when it crosses a threshold",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "cloudflare",
+    "workers-ai",
+    "clef",
+    "permissions"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MattieTK/opencode-plugins.git",
+    "directory": "packages/clef-guard"
+  },
+  "homepage": "https://github.com/MattieTK/opencode-plugins/tree/main/packages/clef-guard#readme",
+  "bugs": {
+    "url": "https://github.com/MattieTK/opencode-plugins/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "name": "@mattietk/opencode-session-tree",
+  "version": "0.1.0",
+  "description": "OpenCode TUI plugin that shows the session hierarchy (root and subagents) in the sidebar with live status, token counts, and costs",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "opencode-tui",
+    "sessions",
+    "subagents",
+    "sidebar"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MattieTK/opencode-plugins.git",
+    "directory": "packages/session-tree"
+  },
+  "homepage": "https://github.com/MattieTK/opencode-plugins/tree/main/packages/session-tree#readme",
+  "bugs": {
+    "url": "https://github.com/MattieTK/opencode-plugins/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "exports": {
+    "./tui": "./tui.tsx"
+  },
+  "files": [
+    "tree.ts",
+    "tui.tsx",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.4.1"
+  },
+  "peerDependencies": {
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": "^1.9.0"
+  },
+  "devDependencies": {
+    "@opencode/client": "^2.4.1",
+    "@opencode/theme": "^2.4.1",
+    "@opentui/core": "0.9.4",
+    "@opentui/solid": "0.9.4",
+    "solid-js": "^1.9.0",
+    "typescript": "^5.9.0"
+  }
+}

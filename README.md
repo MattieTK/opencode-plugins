@@ -1,0 +1,69 @@
+# opencode-plugins
+
+A collection of plugins for [OpenCode](https://opencode.ai) V2, published under the `@mattietk` npm scope.
+
+## Packages
+
+| Package                                                      | Type   | Description                                                                                                                         |
+| ------------------------------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| [`@mattietk/opencode-clef-guard`](./packages/clef-guard)     | Server | Uses Cloudflare's Clef decision model to score action risk and only prompt when a threshold is crossed                              |
+| [`@mattietk/opencode-queue-steer`](./packages/queue-steer)   | TUI    | Queues prompts submitted while the agent is running, lets `Up` edit the last queued prompt, and adds a `[steer]` button             |
+| [`@mattietk/opencode-session-diff`](./packages/session-diff) | TUI    | Adds a **Changed files** sidebar section, file list panel, rename pairing, and full-file diff viewer with `j`/`k` change navigation |
+| [`@mattietk/opencode-session-tree`](./packages/session-tree) | TUI    | Shows the session hierarchy (root and subagents) in the sidebar with live status, token counts, and costs                           |
+
+## Installation
+
+Server plugins go in `~/.config/opencode/opencode.jsonc` (or project `opencode.jsonc`), and TUI-only plugins go in `~/.config/opencode/cli.json`:
+
+```jsonc
+// ~/.config/opencode/opencode.jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "@mattietk/opencode-clef-guard",
+      "options": {
+        "askThreshold": 0.4,
+      },
+    },
+  ],
+}
+```
+
+```json
+// ~/.config/opencode/cli.json
+{
+  "plugins": ["@mattietk/opencode-queue-steer", "@mattietk/opencode-session-diff", "@mattietk/opencode-session-tree"]
+}
+```
+
+You can also install directly from GitHub before or instead of npm using OpenCode's subdirectory selector:
+
+```sh
+opencode plugin add 'github:MattieTK/opencode-plugins#main::path:packages/session-diff'
+```
+
+See each package's README for full configuration, keybindings, and trade-offs.
+
+## Development
+
+```sh
+pnpm install
+pnpm run check   # type check, tests, and formatting across all packages
+```
+
+## Publishing
+
+Each package is configured with `"publishConfig": { "access": "public" }`. From the repository root:
+
+```sh
+# Publish a single package
+pnpm --filter @mattietk/opencode-clef-guard publish
+
+# Or publish all packages that have an unpublished version
+pnpm -r publish
+```
+
+## Licence
+
+MIT
