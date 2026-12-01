@@ -13,12 +13,14 @@ The plugin registers an OpenCode [permission `evaluate` hook](https://opencode.a
 
 Clef returns a probability-weighted level, which the plugin divides by the top level to get a risk between 0 and 1. Then:
 
-| Risk                                 | Effect                                                    |
-| ------------------------------------ | --------------------------------------------------------- |
-| below `askThreshold`                 | `allow`, even if your configured rules say `ask`          |
-| at or above `askThreshold`           | `ask`, with Clef's rating shown in the prompt             |
-| at or above `denyThreshold` (if set) | `deny`, and the reason is returned to the model           |
-| Clef unavailable or misconfigured    | `ask`, with the reason shown in the prompt (fails closed) |
+| Risk                                 | Effect                                                       |
+| ------------------------------------ | ------------------------------------------------------------ |
+| below `askThreshold`                 | `allow`, even if your configured rules say `ask`             |
+| at or above `askThreshold`           | `ask`, with Clef's score and rating shown above the prompt   |
+| at or above `denyThreshold` (if set) | `deny`, and the reason is returned to the model              |
+| Clef unavailable or misconfigured    | `ask`, with the reason shown above the prompt (fails closed) |
+
+The package also ships a `./tui` companion part that OpenCode loads automatically alongside the server plugin. Whenever a pending permission prompt came from Clef guard, it renders a summary line (score, threshold, risk level, and reason) directly above the prompt.
 
 Configured `deny` rules and [policies](https://opencode.ai/docs/policies) are final: OpenCode doesn't call the hook for them, so they always win. Use them for the few things that must never run.
 

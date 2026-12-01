@@ -11,6 +11,8 @@ export const RISK_LEVELS = [
 
 export const RISK_LABELS = ["None", "Low", "Moderate", "High", "Critical"] as const
 
+export type RiskLabel = (typeof RISK_LABELS)[number]
+
 export const CATEGORIES = {
   none: "No meaningful risk",
   data_loss: "Deletes or overwrites data that may not be recoverable",
@@ -41,7 +43,7 @@ export interface PermissionRequest {
 export interface Assessment {
   /** Normalised risk between 0 and 1. */
   readonly risk: number
-  readonly label: (typeof RISK_LABELS)[number]
+  readonly label: RiskLabel
   readonly category: Category
   readonly categoryProbability: number
 }

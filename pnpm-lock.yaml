@@ -16,11 +16,26 @@ importers:
     dependencies:
       '@opencode/plugin':
         specifier: ^2.4.2
-        version: 2.4.2(@opencode/theme@2.4.2(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.9.9(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.4(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0(@opentelemetry/api@1.9.0))(solid-js@1.9.20)(vite@8.4.0(@types/node@26.6.11))
+        version: 2.4.2(@opencode/theme@2.4.2(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.9.4(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.4(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0(@opentelemetry/api@1.9.0))(solid-js@1.9.20)(vite@8.4.0(@types/node@26.6.11))
     devDependencies:
+      '@opencode/client':
+        specifier: ^2.4.1
+        version: 2.4.2(effect@4.1.0)(solid-js@1.9.20)
+      '@opencode/theme':
+        specifier: ^2.4.1
+        version: 2.4.2(typescript@7.0.2)(web-tree-sitter@0.25.10)
+      '@opentui/core':
+        specifier: 0.9.4
+        version: 0.9.4(typescript@7.0.2)(web-tree-sitter@0.25.10)
+      '@opentui/solid':
+        specifier: 0.9.4
+        version: 0.9.4(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
+      solid-js:
+        specifier: ^1.9.0
+        version: 1.9.20
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -2853,7 +2868,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@opencode/plugin@2.4.2(@opencode/theme@2.4.2(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.9.9(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.4(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0(@opentelemetry/api@1.9.0))(solid-js@1.9.20)(vite@8.4.0(@types/node@26.6.11))':
+  '@opencode/plugin@2.4.2(@opencode/theme@2.4.2(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.9.4(typescript@7.0.2)(web-tree-sitter@0.25.10))(@opentui/solid@0.9.4(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10))(redis@6.4.0(@opentelemetry/api@1.9.0))(solid-js@1.9.20)(vite@8.4.0(@types/node@26.6.11))':
     dependencies:
       '@ai-sdk/provider': 3.0.8
       '@opencode/ai': 2.4.2
@@ -2864,7 +2879,7 @@ snapshots:
       effect: 4.1.0
     optionalDependencies:
       '@opencode/theme': 2.4.2(typescript@7.0.2)(web-tree-sitter@0.25.10)
-      '@opentui/core': 0.9.9(typescript@7.0.2)(web-tree-sitter@0.25.10)
+      '@opentui/core': 0.9.4(typescript@7.0.2)(web-tree-sitter@0.25.10)
       '@opentui/solid': 0.9.4(solid-js@1.9.20)(typescript@7.0.2)(web-tree-sitter@0.25.10)
       solid-js: 1.9.20
       vite: 8.4.0(@types/node@26.6.11)
@@ -2901,7 +2916,6 @@ snapshots:
     transitivePeerDependencies:
       - typescript
       - web-tree-sitter
-    optional: true
 
   '@opencode/util@2.4.2(@opentelemetry/semantic-conventions@1.45.0)(redis@6.4.0(@opentelemetry/api@1.9.0))':
     dependencies:
@@ -3094,7 +3108,6 @@ snapshots:
       '@opentui/core-win32-x64': 0.9.4
     transitivePeerDependencies:
       - typescript
-    optional: true
 
   '@opentui/core@0.9.9(typescript@5.9.3)(web-tree-sitter@0.25.10)':
     dependencies:
@@ -3131,7 +3144,6 @@ snapshots:
       '@opentui/core-win32-x64': 0.9.9
     transitivePeerDependencies:
       - typescript
-    optional: true
 
   '@opentui/solid@0.9.4(solid-js@1.9.20)(typescript@5.9.3)(web-tree-sitter@0.25.10)':
     dependencies:
@@ -3162,7 +3174,6 @@ snapshots:
       - supports-color
       - typescript
       - web-tree-sitter
-    optional: true
 
   '@oxc-project/types@0.160.0': {}
 
@@ -3526,7 +3537,6 @@ snapshots:
   bun-ffi-structs@0.3.1(typescript@7.0.2):
     dependencies:
       typescript: 7.0.2
-    optional: true
 
   bundle-name@4.1.1:
     dependencies:

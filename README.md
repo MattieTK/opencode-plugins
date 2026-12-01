@@ -4,12 +4,12 @@ A collection of plugins for [OpenCode](https://opencode.ai) V2, published under 
 
 ## Packages
 
-| Package                                                      | Type   | Description                                                                                                                         |
-| ------------------------------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| [`@mattietk/opencode-clef-guard`](./packages/clef-guard)     | Server | Uses Cloudflare's Clef decision model to score action risk and only prompt when a threshold is crossed                              |
-| [`@mattietk/opencode-queue-steer`](./packages/queue-steer)   | TUI    | Queues prompts submitted while the agent is running, lets `Up` edit the last queued prompt, and adds a `[steer]` button             |
-| [`@mattietk/opencode-session-diff`](./packages/session-diff) | TUI    | Adds a **Changed files** sidebar section, file list panel, rename pairing, and full-file diff viewer with `j`/`k` change navigation |
-| [`@mattietk/opencode-session-tree`](./packages/session-tree) | TUI    | Shows the session hierarchy (root and subagents) in the sidebar with live status, token counts, and costs                           |
+| Package                                                      | Type         | Description                                                                                                                                      |
+| ------------------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`@mattietk/opencode-clef-guard`](./packages/clef-guard)     | Server + TUI | Uses Cloudflare's Clef decision model to score action risk, only prompt when a threshold is crossed, and show the failing score above the prompt |
+| [`@mattietk/opencode-queue-steer`](./packages/queue-steer)   | TUI          | Queues prompts submitted while the agent is running, lets `Up` edit the last queued prompt, and adds a `[steer]` button                          |
+| [`@mattietk/opencode-session-diff`](./packages/session-diff) | TUI          | Adds a **Changed files** sidebar section, file list panel, rename pairing, and full-file diff viewer with `j`/`k` change navigation              |
+| [`@mattietk/opencode-session-tree`](./packages/session-tree) | TUI          | Shows the session hierarchy (root and subagents) in the sidebar with live status, token counts, and costs                                        |
 
 ## Installation
 
