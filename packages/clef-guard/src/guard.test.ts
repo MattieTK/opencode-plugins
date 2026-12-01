@@ -4,6 +4,7 @@ import type { Assessment } from "./clef.ts"
 import { parseConfig } from "./config.ts"
 import { MESSAGE_PREFIX } from "./decide.ts"
 import { createGuard, watchApprovals, type Evaluation, type PermissionEvent } from "./guard.ts"
+import { createSessionState } from "./session-state.ts"
 
 const env = { CLOUDFLARE_ACCOUNT_ID: "acct", CLOUDFLARE_API_TOKEN: "token" }
 
@@ -126,6 +127,46 @@ describe("createGuard", () => {
     const event = evaluation({ effect: "allow", resources: ["git push origin main"] })
     await guard(event)
     expect(event.effect).toBe("allow")
+  })
+
+  it("applies session askThreshold overrides immediately, including for cached assessments", async () => {
+    const config = parseConfig({ askThreshold: 0.4, denyThreshold: 0.85 }, env)
+    const approvals = createApprovalStore(memoryStorage(), "project")
+    const sessionState = createSessionState({
+      defaultAskThreshold: 0.4,
+      denyThreshold: 0.85,
+      configured: true,
+    })
+    sessionState.setParent("ses_child", "ses_root")
+    const classify = vi.fn(async () => assessment(0.55))
+    const guard = createGuard({ config, directory: "/work", approvals, sessionState, classify })
+
+    // Default threshold 0.40 asks for 0.55.
+    const first = evaluation({ sessionID: "ses_root", effect: "allow" })
+    await guard(first)
+    expect(first.effect).toBe("ask")
+
+    // Raising the root session threshold to 0.70 allows the same cached command for both root and subagent.
+    await sessionState.setAskThreshold("ses_root", 0.7)
+    const second = evaluation({ sessionID: "ses_root", effect: "ask" })
+    await guard(second)
+    expect(second.effect).toBe("allow")
+
+    const child = evaluation({ sessionID: "ses_child", effect: "ask" })
+    await guard(child)
+    expect(child.effect).toBe("allow")
+    expect(classify).toHaveBeenCalledTimes(1)
+
+    // Each judged evaluation in the session family is recorded toward the rolling window.
+    const snap = await sessionState.getSnapshot("ses_root")
+    expect(snap.sampleCount).toBe(3)
+
+    // Raising askThreshold above denyThreshold still enforces denyThreshold.
+    classify.mockResolvedValueOnce(assessment(0.9))
+    await sessionState.setAskThreshold("ses_root", 0.95)
+    const denied = evaluation({ sessionID: "ses_root", resources: ["rm -rf /"], effect: "allow" })
+    await guard(denied)
+    expect(denied.effect).toBe("deny")
   })
 })
 

@@ -13,6 +13,7 @@ describe("parseConfig", () => {
         model: "clef",
         timeoutMs: 5000,
         cacheSize: 500,
+        defaultThresholds: { askThreshold: 0.4, denyThreshold: undefined },
         actions: {
           shell: { askThreshold: 0.4, denyThreshold: undefined },
           edit: { askThreshold: 0.4, denyThreshold: undefined },

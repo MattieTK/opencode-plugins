@@ -18,6 +18,8 @@ export interface Config {
   readonly model: ClefModel
   readonly timeoutMs: number
   readonly cacheSize: number
+  /** Base thresholds before per-action or per-session overrides. */
+  readonly defaultThresholds: Thresholds
   /** Thresholds per permission action. Actions not listed here are left to OpenCode's rules. */
   readonly actions: Readonly<Record<string, Thresholds>>
 }
@@ -29,9 +31,11 @@ export const DEFAULT_ACTIONS = ["shell", "edit", "webfetch", "external_directory
 
 // 0.4 sits between Low (0.25) and Moderate (0.5) on the risk scale. A threshold exactly on a
 // level makes borderline actions flip between asking and not asking.
+export const DEFAULT_ASK_THRESHOLD = 0.4
+
 const DEFAULTS = {
   model: "clef",
-  askThreshold: 0.4,
+  askThreshold: DEFAULT_ASK_THRESHOLD,
   timeoutMs: 5_000,
   cacheSize: 500,
 } as const
@@ -125,6 +129,7 @@ export const parseConfig = (options: Options, env: Env): ConfigResult => {
         model: readModel(options.model),
         timeoutMs: readPositiveInteger(options.timeoutMs, "timeoutMs", DEFAULTS.timeoutMs),
         cacheSize: readPositiveInteger(options.cacheSize, "cacheSize", DEFAULTS.cacheSize),
+        defaultThresholds: base,
         actions: resolveActions(options.actions, base),
       },
     }

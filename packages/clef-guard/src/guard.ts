@@ -3,9 +3,11 @@ import { createMemo } from "./cache.ts"
 import type { Assessment, PermissionRequest } from "./clef.ts"
 import { DEFAULT_ACTIONS, type ConfigResult, type Thresholds } from "./config.ts"
 import { atLeast, decide, MESSAGE_PREFIX, unavailable, type Effect } from "./decide.ts"
+import type { SessionState } from "./session-state.ts"
 
 /** The mutable fields of OpenCode's `PermissionEvaluation` that the guard reads and writes. */
 export interface Evaluation {
+  readonly sessionID?: string
   readonly action: string
   readonly resources: ReadonlyArray<string>
   readonly metadata?: Record<string, unknown>
@@ -17,6 +19,7 @@ export interface GuardDependencies {
   readonly config: ConfigResult
   readonly directory: string
   readonly approvals: ApprovalStore
+  readonly sessionState?: SessionState
   readonly classify: (request: PermissionRequest) => Promise<Assessment>
   readonly onError?: (error: unknown) => void
 }
@@ -42,7 +45,7 @@ const apply = (evaluation: Evaluation, effect: Effect, message: string | undefin
   if (final !== "allow" && message) evaluation.message = message
 }
 
-export const createGuard = ({ config, directory, approvals, classify, onError }: GuardDependencies) => {
+export const createGuard = ({ config, directory, approvals, sessionState, classify, onError }: GuardDependencies) => {
   const memo = createMemo<Assessment>(config.ok ? config.config.cacheSize : 1)
 
   if (!config.ok) {
@@ -74,12 +77,18 @@ export const createGuard = ({ config, directory, approvals, classify, onError }:
     const key = JSON.stringify([evaluation.action, evaluation.resources])
 
     try {
-      const [assessment, approved] = await Promise.all([
+      const [assessment, approved, sessionAskThreshold] = await Promise.all([
         memo(key, () => classify(request)),
         approvals.isApproved(evaluation.action, evaluation.resources),
+        evaluation.sessionID && sessionState ? sessionState.resolveAskThreshold(evaluation.sessionID) : undefined,
       ])
-      const decision = decide({ assessment, thresholds, approved })
+      const effectiveThresholds: Thresholds =
+        sessionAskThreshold !== undefined ? { ...thresholds, askThreshold: sessionAskThreshold } : thresholds
+      const decision = decide({ assessment, thresholds: effectiveThresholds, approved })
       apply(evaluation, decision.effect, decision.message)
+      if (evaluation.sessionID && sessionState) {
+        await sessionState.recordScore(evaluation.sessionID, assessment.risk)
+      }
     } catch (error) {
       onError?.(error)
       const fallback = unavailable(errorMessage(error))

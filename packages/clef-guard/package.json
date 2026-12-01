@@ -1,6 +1,6 @@
 {
   "name": "@mattietk/opencode-clef-guard",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "OpenCode plugin that uses Cloudflare's Clef decision model to judge how risky an agent action is and only asks you when it crosses a threshold",
   "keywords": [
     "opencode",

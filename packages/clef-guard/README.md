@@ -20,7 +20,10 @@ Clef returns a probability-weighted level, which the plugin divides by the top l
 | at or above `denyThreshold` (if set) | `deny`, and the reason is returned to the model              |
 | Clef unavailable or misconfigured    | `ask`, with the reason shown above the prompt (fails closed) |
 
-The package also ships a `./tui` companion part that OpenCode loads automatically alongside the server plugin. Whenever a pending permission prompt came from Clef guard, it renders a summary line (score, threshold, risk level, and reason) directly above the prompt.
+The package also ships a `./tui` companion part that OpenCode loads automatically alongside the server plugin:
+
+- Above any pending permission prompt raised by Clef guard, it renders a summary line with the score, threshold, risk level, and reason.
+- In the session sidebar, it adds a **Clef ask** range meter from `0` to `1`. Drag along the line (or click `−` / `+` / `0` / `1`) to adjust `askThreshold` for the current session and its subagents; click `[reset]` to return to the configured default. Once the session has scored at least 10 judged actions, a pointer beneath the line shows where the last 10 actions have averaged.
 
 Configured `deny` rules and [policies](https://opencode.ai/docs/policies) are final: OpenCode doesn't call the hook for them, so they always win. Use them for the few things that must never run.
 
