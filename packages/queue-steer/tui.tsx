@@ -134,6 +134,11 @@ export default Plugin.define({
           bind: "return",
           run: () => {
             if (!shouldQueue(context)) return false
+            // Slash commands cannot be queued by design, and the queue path never reaches the
+            // command interception that lives in the submit path, so /btw and friends die with
+            // "This prompt cannot be queued". Fall through to the built-in Return, which runs
+            // them directly.
+            if (focusedPrompt(context)?.plainText?.trimStart().startsWith("/") === true) return false
             context.keymap.dispatch("prompt.queue")
           },
         },
