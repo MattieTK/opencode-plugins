@@ -31,6 +31,17 @@ const focusedPrompt = (context: Context) => {
   return focused
 }
 
+// Commands such as /btw that take arguments run from the prompt and cannot be queued.
+const isArgumentCommand = (context: Context, text: string) => {
+  const name = /^\/(\S+)/.exec(text)?.[1]
+  if (!name) return false
+  return context.keymap
+    .commands()
+    .some(
+      (command) => command.slash?.arguments && (command.slash.name === name || command.slash.aliases?.includes(name)),
+    )
+}
+
 const shouldQueue = (context: Context) => {
   const sessionID = currentSessionID(context)
   if (!sessionID) return false
@@ -134,11 +145,7 @@ export default Plugin.define({
           bind: "return",
           run: () => {
             if (!shouldQueue(context)) return false
-            // Slash commands cannot be queued by design, and the queue path never reaches the
-            // command interception that lives in the submit path, so /btw and friends die with
-            // "This prompt cannot be queued". Fall through to the built-in Return, which runs
-            // them directly.
-            if (focusedPrompt(context)?.plainText?.trimStart().startsWith("/") === true) return false
+            if (isArgumentCommand(context, focusedPrompt(context)?.plainText ?? "")) return false
             context.keymap.dispatch("prompt.queue")
           },
         },
