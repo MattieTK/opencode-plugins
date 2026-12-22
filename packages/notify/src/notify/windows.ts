@@ -1,32 +1,32 @@
-import type { Notifier, NotificationOptions, NotificationResult } from "./types";
+import type { Notifier, NotificationOptions, NotificationResult } from "./types"
 
 /**
  * Windows notifier using powertoast for native toast notifications.
  * Provides action button support on Windows 10 1709+.
  */
 export class WindowsNotifier implements Notifier {
-  private powertoast: PowerToastModule | null = null;
+  private powertoast: PowerToastModule | null = null
 
   async isAvailable(): Promise<boolean> {
     // Check Windows version (needs 10.0.16299 / 1709 or later)
     if (process.platform !== "win32") {
-      return false;
+      return false
     }
 
     try {
-      this.powertoast = await import("powertoast");
-      return true;
+      this.powertoast = await import("powertoast")
+      return true
     } catch {
-      return false;
+      return false
     }
   }
 
   async notify(options: NotificationOptions): Promise<NotificationResult> {
     if (!this.powertoast) {
-      throw new Error("powertoast module not available");
+      throw new Error("powertoast module not available")
     }
 
-    const { Toast, isWinRTAvailable } = this.powertoast;
+    const { Toast, isWinRTAvailable } = this.powertoast
 
     return new Promise((resolve) => {
       const toast = new Toast({
@@ -35,11 +35,8 @@ export class WindowsNotifier implements Notifier {
         // No `aumid`: ours is not registered, and some Windows versions drop toasts sent with an
         // unregistered one. powertoast's default is always present.
         button: this.buildToastButtons(options.actions),
-        audio:
-          options.sound !== undefined
-            ? this.mapSoundToWindows(options.sound)
-            : undefined,
-      });
+        audio: options.sound !== undefined ? this.mapSoundToWindows(options.sound) : undefined,
+      })
 
       // powertoast passes the clicked button's launch string, or "" for a click on the toast
       // body. Only a button may answer a permission request.
@@ -47,30 +44,30 @@ export class WindowsNotifier implements Notifier {
         resolve({
           action: launch ? this.normaliseAction(launch) : "view",
           activated: true,
-        });
-      });
+        })
+      })
 
-      const dismissed = () => resolve({ action: "dismissed", activated: false });
-      toast.on("dismissed", dismissed);
+      const dismissed = () => resolve({ action: "dismissed", activated: false })
+      toast.on("dismissed", dismissed)
 
       // Without WinRT bindings, show() waits for PowerShell to exit, and PowerShell older than 7.1
       // reports no events at all. Nothing more can arrive by then, so settle the promise.
       toast.show().then(() => {
-        if (!isWinRTAvailable) dismissed();
-      }, dismissed);
-    });
+        if (!isWinRTAvailable) dismissed()
+      }, dismissed)
+    })
   }
 
   private buildToastButtons(actions?: string[]): ToastButton[] | undefined {
     if (!actions || actions.length === 0) {
-      return undefined;
+      return undefined
     }
 
     return actions.map((label) => ({
       text: label,
       // powertoast treats a plain string as a protocol URI, so the type must be explicit
       activation: { type: "background", launch: label.toLowerCase() },
-    }));
+    }))
   }
 
   private mapSoundToWindows(macSound?: string): string {
@@ -81,44 +78,33 @@ export class WindowsNotifier implements Notifier {
       Basso: "ms-winsoundevent:Notification.Reminder",
       Ping: "ms-winsoundevent:Notification.Mail",
       Pop: "ms-winsoundevent:Notification.SMS",
-    };
+    }
 
-    return soundMap[macSound ?? ""] ?? "ms-winsoundevent:Notification.Default";
+    return soundMap[macSound ?? ""] ?? "ms-winsoundevent:Notification.Default"
   }
 
   private normaliseAction(actionArg: string): string {
-    const lowered = actionArg.toLowerCase();
+    const lowered = actionArg.toLowerCase()
 
-    if (lowered === "accept") return "accept";
-    if (lowered === "always") return "always";
-    if (lowered === "reject") return "reject";
+    if (lowered === "accept") return "accept"
+    if (lowered === "always") return "always"
+    if (lowered === "reject") return "reject"
 
-    return actionArg;
+    return actionArg
   }
 }
 
 interface ToastButton {
-  text: string;
-  activation: { type: "background"; launch: string };
+  text: string
+  activation: { type: "background"; launch: string }
 }
 
 // Type for the optional powertoast module
 interface PowerToastModule {
-  isWinRTAvailable: boolean;
-  Toast: new (options: {
-    title: string;
-    message: string;
-    button?: ToastButton[];
-    audio?: string;
-  }) => {
-    on(
-      event: "activated",
-      callback: (launch: string) => void
-    ): void;
-    on(
-      event: "dismissed",
-      callback: (reason: string) => void
-    ): void;
-    show(): Promise<void>;
-  };
+  isWinRTAvailable: boolean
+  Toast: new (options: { title: string; message: string; button?: ToastButton[]; audio?: string }) => {
+    on(event: "activated", callback: (launch: string) => void): void
+    on(event: "dismissed", callback: (reason: string) => void): void
+    show(): Promise<void>
+  }
 }

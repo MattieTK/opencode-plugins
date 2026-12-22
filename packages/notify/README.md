@@ -86,18 +86,18 @@ Create `~/.config/opencode/opencode-notify.json`:
 
 ### Options
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `sounds.permission` | string | `"Submarine"` | Sound for permission requests and questions |
-| `sounds.error` | string | `"Basso"` | Sound for errors |
-| `quietHours.enabled` | boolean | `false` | Enable quiet hours |
-| `quietHours.start` | string | `"22:00"` | Quiet hours start (HH:MM) |
-| `quietHours.end` | string | `"08:00"` | Quiet hours end (HH:MM) |
-| `notifyChildSessions` | boolean | `false` | Notify for subagent sessions |
-| `terminal` | string \| null | `null` | Override terminal detection |
-| `focusAfterAction` | boolean | `true` | Focus terminal after responding to a popup |
-| `notifyOnIdle` | boolean | `false` | Notify when the agent stops without requesting input |
-| `nativeMacNotifications` | boolean | `true` | Use macOS Notification Centre instead of modal dialogs (macOS only) |
+| Option                   | Type           | Default       | Description                                                         |
+| ------------------------ | -------------- | ------------- | ------------------------------------------------------------------- |
+| `sounds.permission`      | string         | `"Submarine"` | Sound for permission requests and questions                         |
+| `sounds.error`           | string         | `"Basso"`     | Sound for errors                                                    |
+| `quietHours.enabled`     | boolean        | `false`       | Enable quiet hours                                                  |
+| `quietHours.start`       | string         | `"22:00"`     | Quiet hours start (HH:MM)                                           |
+| `quietHours.end`         | string         | `"08:00"`     | Quiet hours end (HH:MM)                                             |
+| `notifyChildSessions`    | boolean        | `false`       | Notify for subagent sessions                                        |
+| `terminal`               | string \| null | `null`        | Override terminal detection                                         |
+| `focusAfterAction`       | boolean        | `true`        | Focus terminal after responding to a popup                          |
+| `notifyOnIdle`           | boolean        | `false`       | Notify when the agent stops without requesting input                |
+| `nativeMacNotifications` | boolean        | `true`        | Use macOS Notification Centre instead of modal dialogs (macOS only) |
 
 ### Terminal Detection
 
@@ -124,19 +124,20 @@ The plugin hooks into Opencode events:
 4. **Session idle** → Optionally shows popup when the agent stops without requesting input (disabled by default, enable with `notifyOnIdle`). Only fires once per idle period – resets when the agent becomes active again.
 
 When you click a button on a permission popup, the plugin:
+
 1. Sends your response to Opencode via its API
 2. Focuses your terminal window (if `focusAfterAction` is enabled)
 
 ## Comparison with Similar Plugins
 
-| Feature | mohak34/opencode-notifier | This Plugin |
-|---------|---------------------------|-------------|
-| Action buttons | No | Yes |
-| macOS notifications | osascript | CFUserNotification or Notification Centre |
-| Linux notifications | notify-send | D-Bus |
-| Windows notifications | node-notifier | powertoast |
-| Permission response | Manual in terminal | Click button |
-| Terminal focus detection | No | Yes |
+| Feature                  | mohak34/opencode-notifier | This Plugin                               |
+| ------------------------ | ------------------------- | ----------------------------------------- |
+| Action buttons           | No                        | Yes                                       |
+| macOS notifications      | osascript                 | CFUserNotification or Notification Centre |
+| Linux notifications      | notify-send               | D-Bus                                     |
+| Windows notifications    | node-notifier             | powertoast                                |
+| Permission response      | Manual in terminal        | Click button                              |
+| Terminal focus detection | No                        | Yes                                       |
 
 ## Development
 

@@ -1,6 +1,6 @@
-import { describe, expect, test } from "bun:test";
-import opencodeNotifyPlugin from "../index";
-import type { PluginInput } from "@opencode-ai/plugin";
+import { describe, expect, test } from "bun:test"
+import opencodeNotifyPlugin from "../index"
+import type { PluginInput } from "@opencode-ai/plugin"
 
 // Minimal mock for PluginInput
 function createMockInput(overrides?: Partial<PluginInput>): PluginInput {
@@ -12,23 +12,23 @@ function createMockInput(overrides?: Partial<PluginInput>): PluginInput {
     serverUrl: new URL("http://localhost:3000"),
     $: {} as PluginInput["$"],
     ...overrides,
-  };
+  }
 }
 
 describe("opencodeNotifyPlugin", () => {
   test("returns hooks object with event handler and permission.ask hook", async () => {
-    const input = createMockInput();
-    const hooks = await opencodeNotifyPlugin(input);
+    const input = createMockInput()
+    const hooks = await opencodeNotifyPlugin(input)
 
-    expect(hooks).toBeDefined();
-    expect(typeof hooks.event).toBe("function");
-    expect(typeof hooks["tool.execute.before"]).toBe("function");
-    expect(typeof hooks["permission.ask"]).toBe("function");
-  });
+    expect(hooks).toBeDefined()
+    expect(typeof hooks.event).toBe("function")
+    expect(typeof hooks["tool.execute.before"]).toBe("function")
+    expect(typeof hooks["permission.ask"]).toBe("function")
+  })
 
   test("permission.ask hook processes permission requests", async () => {
-    const input = createMockInput();
-    const hooks = await opencodeNotifyPlugin(input);
+    const input = createMockInput()
+    const hooks = await opencodeNotifyPlugin(input)
 
     const permissionInput = {
       id: "test-id",
@@ -39,19 +39,17 @@ describe("opencodeNotifyPlugin", () => {
       title: "Run command",
       metadata: {},
       time: { created: Date.now() },
-    };
+    }
 
-    const output = { status: "ask" as "ask" | "deny" | "allow" };
+    const output = { status: "ask" as "ask" | "deny" | "allow" }
 
     // Should not throw when processing permission request
-    await expect(
-      hooks["permission.ask"]?.(permissionInput, output)
-    ).resolves.toBeUndefined();
-  });
+    await expect(hooks["permission.ask"]?.(permissionInput, output)).resolves.toBeUndefined()
+  })
 
   test("event handler processes permission.updated events", async () => {
-    const input = createMockInput();
-    const hooks = await opencodeNotifyPlugin(input);
+    const input = createMockInput()
+    const hooks = await opencodeNotifyPlugin(input)
 
     // Should not throw when processing permission event
     await expect(
@@ -68,13 +66,13 @@ describe("opencodeNotifyPlugin", () => {
             time: { created: Date.now() },
           },
         },
-      })
-    ).resolves.toBeUndefined();
-  });
+      }),
+    ).resolves.toBeUndefined()
+  })
 
   test("event handler processes session.idle events", async () => {
-    const input = createMockInput();
-    const hooks = await opencodeNotifyPlugin(input);
+    const input = createMockInput()
+    const hooks = await opencodeNotifyPlugin(input)
 
     await expect(
       hooks.event?.({
@@ -84,13 +82,13 @@ describe("opencodeNotifyPlugin", () => {
             sessionID: "session-1",
           },
         },
-      })
-    ).resolves.toBeUndefined();
-  });
+      }),
+    ).resolves.toBeUndefined()
+  })
 
   test("event handler processes session.error events", async () => {
-    const input = createMockInput();
-    const hooks = await opencodeNotifyPlugin(input);
+    const input = createMockInput()
+    const hooks = await opencodeNotifyPlugin(input)
 
     await expect(
       hooks.event?.({
@@ -104,38 +102,35 @@ describe("opencodeNotifyPlugin", () => {
             },
           },
         },
-      })
-    ).resolves.toBeUndefined();
-  });
+      }),
+    ).resolves.toBeUndefined()
+  })
 
   test("tool.execute.before hook ignores non-question tools", async () => {
-    const input = createMockInput();
-    const hooks = await opencodeNotifyPlugin(input);
+    const input = createMockInput()
+    const hooks = await opencodeNotifyPlugin(input)
 
     // Should not throw when processing non-question tool
     await expect(
-      hooks["tool.execute.before"]?.(
-        { tool: "Bash", sessionID: "session-1", callID: "call-1" },
-        { args: {} }
-      )
-    ).resolves.toBeUndefined();
-  });
+      hooks["tool.execute.before"]?.({ tool: "Bash", sessionID: "session-1", callID: "call-1" }, { args: {} }),
+    ).resolves.toBeUndefined()
+  })
 
   test("tool.execute.before hook processes AskUserQuestion", async () => {
-    const input = createMockInput();
-    const hooks = await opencodeNotifyPlugin(input);
+    const input = createMockInput()
+    const hooks = await opencodeNotifyPlugin(input)
 
     await expect(
       hooks["tool.execute.before"]?.(
         { tool: "AskUserQuestion", sessionID: "session-1", callID: "call-1" },
-        { args: { question: "What should I do?" } }
-      )
-    ).resolves.toBeUndefined();
-  });
+        { args: { question: "What should I do?" } },
+      ),
+    ).resolves.toBeUndefined()
+  })
 
   test("event handler detects AskUserQuestion in message.updated", async () => {
-    const input = createMockInput();
-    const hooks = await opencodeNotifyPlugin(input);
+    const input = createMockInput()
+    const hooks = await opencodeNotifyPlugin(input)
 
     // Minimal mock event - actual structure has more fields but we only need these for the test
     const mockEvent = {
@@ -159,18 +154,18 @@ describe("opencodeNotifyPlugin", () => {
           ],
         },
       },
-    };
+    }
 
     await expect(
-      hooks.event?.({ event: mockEvent as unknown as Parameters<NonNullable<typeof hooks.event>>[0]["event"] })
-    ).resolves.toBeUndefined();
-  });
-});
+      hooks.event?.({ event: mockEvent as unknown as Parameters<NonNullable<typeof hooks.event>>[0]["event"] }),
+    ).resolves.toBeUndefined()
+  })
+})
 
 describe("event type filtering", () => {
   test("ignores unhandled event types", async () => {
-    const input = createMockInput();
-    const hooks = await opencodeNotifyPlugin(input);
+    const input = createMockInput()
+    const hooks = await opencodeNotifyPlugin(input)
 
     // Should not throw for unhandled event types
     await expect(
@@ -188,7 +183,7 @@ describe("event type filtering", () => {
             },
           },
         },
-      })
-    ).resolves.toBeUndefined();
-  });
-});
+      }),
+    ).resolves.toBeUndefined()
+  })
+})

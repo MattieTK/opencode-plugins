@@ -1,6 +1,6 @@
-import type { NotificationAction } from "./notify";
+import type { NotificationAction } from "./notify"
 
-type PermissionResponse = "once" | "always" | "reject";
+type PermissionResponse = "once" | "always" | "reject"
 
 /**
  * Respond to a permission request via the Opencode API.
@@ -9,17 +9,17 @@ export async function replyToPermission(
   sessionId: string,
   permissionId: string,
   action: NotificationAction,
-  baseUrl: string = "http://localhost:3000"
+  baseUrl: string = "http://localhost:3000",
 ): Promise<boolean> {
-  const response = actionToResponse(action);
+  const response = actionToResponse(action)
 
   if (response === null) {
     // Dismissed or unknown action – don't send a response
-    return false;
+    return false
   }
 
-  const url = `${baseUrl}/session/${sessionId}/permissions/${permissionId}`;
-  const payload = { response };
+  const url = `${baseUrl}/session/${sessionId}/permissions/${permissionId}`
+  const payload = { response }
 
   try {
     const res = await fetch(url, {
@@ -28,25 +28,25 @@ export async function replyToPermission(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
-    });
+    })
 
-    return res.ok;
+    return res.ok
   } catch (error) {
-    console.error("[opencode-notify] Failed to reply to permission:", error);
-    return false;
+    console.error("[opencode-notify] Failed to reply to permission:", error)
+    return false
   }
 }
 
 function actionToResponse(action: NotificationAction): PermissionResponse | null {
   switch (action.toLowerCase()) {
     case "accept":
-      return "once";
+      return "once"
     case "always":
-      return "always";
+      return "always"
     case "reject":
-      return "reject";
+      return "reject"
     case "dismissed":
     default:
-      return null;
+      return null
   }
 }
