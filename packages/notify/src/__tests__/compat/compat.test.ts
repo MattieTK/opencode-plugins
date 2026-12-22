@@ -46,8 +46,17 @@ beforeAll(async () => {
 
 afterAll(() => rmSync(temp, { recursive: true, force: true }))
 
-async function replay(loader: string, events: object[], response = { action: "dismissed", activated: false }) {
+async function replay(
+  loader: string,
+  events: object[],
+  response = { action: "dismissed", activated: false },
+  config?: object,
+) {
   const home = mkdtempSync(join(temp, "home-"))
+  if (config) {
+    mkdirSync(join(home, ".config/opencode"), { recursive: true })
+    writeFileSync(join(home, ".config/opencode/opencode-notify.json"), JSON.stringify(config))
+  }
   const log = join(home, "notifications.log")
   const child = Bun.spawn(
     [process.execPath, join(import.meta.dir, "host.ts"), packageDir, loader, JSON.stringify(events)],
@@ -111,4 +120,33 @@ describe.skipIf(process.platform === "win32")("packaged plugin", () => {
       })
     })
   }
+
+  describe("timeouts", () => {
+    const [, host] = hosts.at(-1)!
+    const events: Record<string, object[]> = {
+      permission: host.permission,
+      question: host.question,
+      error: [{ type: "session.execution.failed", data: { sessionID: "ses_1", error: { message: "Failed" } } }],
+      idle: [{ type: "session.execution.succeeded", data: { sessionID: "ses_1" } }],
+    }
+    const flag = (seconds: number) =>
+      process.platform === "darwin" ? `-timeout ${seconds} ` : `--expire-time=${seconds * 1000} `
+
+    for (const [index, kind] of Object.keys(events).entries()) {
+      test(`uses the configured timeout for ${kind}`, async () => {
+        const timeout = { permission: 11, question: 12, error: 13, idle: 14 }
+        const { notifications } = await replay(host.loader, events[kind], undefined, {
+          notifyOnIdle: kind === "idle",
+          timeout,
+        })
+        expect(notifications).toHaveLength(1)
+        expect(notifications[0]).toContain(flag(11 + index))
+      })
+    }
+
+    test("sets no timeout by default", async () => {
+      const { notifications } = await replay(host.loader, host.permission)
+      expect(notifications[0]).not.toMatch(/-timeout|--expire-time/)
+    })
+  })
 })

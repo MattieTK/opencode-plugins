@@ -467,7 +467,7 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
 
             // Focus terminal so user can respond to the permission there
             // (No HTTP reply needed - user responds directly in terminal)
-            if (config.focusAfterAction && result.action.toLowerCase() !== "dismiss") {
+            if (result.activated && config.focusAfterAction && result.action.toLowerCase() !== "dismiss") {
               focusTerminal(terminal)
             }
           } finally {

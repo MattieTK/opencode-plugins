@@ -7,6 +7,14 @@ export interface SoundConfig {
   error: string
 }
 
+/** Seconds before each kind of popup closes by itself. 0 leaves it open. */
+export interface TimeoutConfig {
+  permission: number
+  question: number
+  error: number
+  idle: number
+}
+
 export interface QuietHoursConfig {
   enabled: boolean
   start: string // HH:MM format
@@ -15,6 +23,7 @@ export interface QuietHoursConfig {
 
 export interface Config {
   sounds: SoundConfig
+  timeout: TimeoutConfig
   quietHours: QuietHoursConfig
   notifyChildSessions: boolean
   terminal: string | null
@@ -34,6 +43,12 @@ const DEFAULT_CONFIG: Config = {
   sounds: {
     permission: "Submarine",
     error: "Basso",
+  },
+  timeout: {
+    permission: 0,
+    question: 0,
+    error: 0,
+    idle: 0,
   },
   quietHours: {
     enabled: false,
@@ -65,6 +80,7 @@ export function loadConfig(): Config {
       ...DEFAULT_CONFIG,
       ...userConfig,
       sounds: { ...DEFAULT_CONFIG.sounds, ...userConfig.sounds },
+      timeout: { ...DEFAULT_CONFIG.timeout, ...userConfig.timeout },
       quietHours: { ...DEFAULT_CONFIG.quietHours, ...userConfig.quietHours },
     }
   } catch {

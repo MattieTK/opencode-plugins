@@ -36,6 +36,8 @@ export class WindowsNotifier implements Notifier {
         // unregistered one. powertoast's default is always present.
         button: this.buildToastButtons(options.actions),
         audio: options.sound !== undefined ? this.mapSoundToWindows(options.sound) : undefined,
+        // Also removes the toast from the Action Center
+        expiration: options.timeout || undefined,
       })
 
       // powertoast passes the clicked button's launch string, or "" for a click on the toast
@@ -52,9 +54,13 @@ export class WindowsNotifier implements Notifier {
 
       // Without WinRT bindings, show() waits for PowerShell to exit, and PowerShell older than 7.1
       // reports no events at all. Nothing more can arrive by then, so settle the promise.
-      toast.show().then(() => {
+      // `keepalive` is how long PowerShell listens for a click, 6 seconds unless set.
+      toast.show({ keepalive: options.timeout || undefined }).then(() => {
         if (!isWinRTAvailable) dismissed()
       }, dismissed)
+
+      // Windows does not always report a toast that expired
+      if (options.timeout) setTimeout(dismissed, options.timeout * 1000).unref()
     })
   }
 
@@ -102,9 +108,15 @@ interface ToastButton {
 // Type for the optional powertoast module
 interface PowerToastModule {
   isWinRTAvailable: boolean
-  Toast: new (options: { title: string; message: string; button?: ToastButton[]; audio?: string }) => {
+  Toast: new (options: {
+    title: string
+    message: string
+    button?: ToastButton[]
+    audio?: string
+    expiration?: number
+  }) => {
     on(event: "activated", callback: (launch: string) => void): void
     on(event: "dismissed", callback: (reason: string) => void): void
-    show(): Promise<void>
+    show(options?: { keepalive?: number }): Promise<void>
   }
 }

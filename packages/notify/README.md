@@ -61,6 +61,12 @@ Create `~/.config/opencode/opencode-notify.json`:
     "permission": "Submarine",
     "error": "Basso"
   },
+  "timeout": {
+    "permission": 0,
+    "question": 0,
+    "error": 30,
+    "idle": 60
+  },
   "quietHours": {
     "enabled": false,
     "start": "22:00",
@@ -76,18 +82,28 @@ Create `~/.config/opencode/opencode-notify.json`:
 
 ### Options
 
-| Option                   | Type           | Default       | Description                                                         |
-| ------------------------ | -------------- | ------------- | ------------------------------------------------------------------- |
-| `sounds.permission`      | string         | `"Submarine"` | Sound for permission requests and questions                         |
-| `sounds.error`           | string         | `"Basso"`     | Sound for errors                                                    |
-| `quietHours.enabled`     | boolean        | `false`       | Enable quiet hours                                                  |
-| `quietHours.start`       | string         | `"22:00"`     | Quiet hours start (HH:MM)                                           |
-| `quietHours.end`         | string         | `"08:00"`     | Quiet hours end (HH:MM)                                             |
-| `notifyChildSessions`    | boolean        | `false`       | Notify for subagent sessions                                        |
-| `terminal`               | string \| null | `null`        | Override terminal detection                                         |
-| `focusAfterAction`       | boolean        | `true`        | Focus terminal after responding to a popup                          |
-| `notifyOnIdle`           | boolean        | `false`       | Notify when the agent stops without requesting input                |
-| `nativeMacNotifications` | boolean        | `true`        | Use macOS Notification Centre instead of modal dialogs (macOS only) |
+| Option                   | Type           | Default       | Description                                                            |
+| ------------------------ | -------------- | ------------- | ---------------------------------------------------------------------- |
+| `sounds.permission`      | string         | `"Submarine"` | Sound for permission requests and questions                            |
+| `sounds.error`           | string         | `"Basso"`     | Sound for errors                                                       |
+| `timeout.permission`     | number         | `0`           | Seconds before a permission popup closes by itself. `0` leaves it open |
+| `timeout.question`       | number         | `0`           | The same, for questions                                                |
+| `timeout.error`          | number         | `0`           | The same, for errors                                                   |
+| `timeout.idle`           | number         | `0`           | The same, for idle alerts                                              |
+| `quietHours.enabled`     | boolean        | `false`       | Enable quiet hours                                                     |
+| `quietHours.start`       | string         | `"22:00"`     | Quiet hours start (HH:MM)                                              |
+| `quietHours.end`         | string         | `"08:00"`     | Quiet hours end (HH:MM)                                                |
+| `notifyChildSessions`    | boolean        | `false`       | Notify for subagent sessions                                           |
+| `terminal`               | string \| null | `null`        | Override terminal detection                                            |
+| `focusAfterAction`       | boolean        | `true`        | Focus terminal after responding to a popup                             |
+| `notifyOnIdle`           | boolean        | `false`       | Notify when the agent stops without requesting input                   |
+| `nativeMacNotifications` | boolean        | `true`        | Use macOS Notification Centre instead of modal dialogs (macOS only)    |
+
+### Timeouts
+
+A popup that times out does nothing else: the request stays open in OpenCode, and your terminal is not brought to the front.
+
+macOS banners and Linux popups with buttons close after 5 minutes even when the timeout is `0`. On Windows, the timeout also sets how long the plugin listens for a click, which is 6 seconds by default.
 
 ### Terminal Detection
 

@@ -85,6 +85,7 @@ export class NotificationDispatcher {
   ): Promise<NotificationResult> {
     return this.notify({
       title: "Opencode Permission Request",
+      timeout: this.config?.timeout.permission,
       subtitle: tool,
       message: command.length > 100 ? command.slice(0, 100) + "…" : command,
       sound,
@@ -99,6 +100,7 @@ export class NotificationDispatcher {
   async showSessionComplete(message: string, sound?: string, activateBundleId?: string): Promise<void> {
     await this.notify({
       title: "Opencode",
+      timeout: this.config?.timeout.idle,
       message,
       sound,
       activateBundleId,
@@ -111,6 +113,7 @@ export class NotificationDispatcher {
   async showError(message: string, sound?: string, activateBundleId?: string): Promise<void> {
     await this.notify({
       title: "Opencode Error",
+      timeout: this.config?.timeout.error,
       message,
       sound,
       activateBundleId,
@@ -124,6 +127,7 @@ export class NotificationDispatcher {
   async showQuestion(question: string, sound?: string, activateBundleId?: string): Promise<NotificationResult> {
     return this.notify({
       title: "Opencode Question",
+      timeout: this.config?.timeout.question,
       message: question,
       sound,
       actions: ["View", "Dismiss"],
