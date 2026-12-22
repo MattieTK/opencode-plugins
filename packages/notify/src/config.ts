@@ -51,7 +51,7 @@ export interface Config {
    *
    * Trade-offs:
    * - Native (default): Appears in Notification Centre, respects Do Not Disturb, single action button
-   * - Modal: Bypasses DND, supports Accept/Always/Reject buttons
+   * - Modal: Bypasses DND, supports Accept/Reject/Dismiss buttons
    */
   nativeMacNotifications: boolean
 }

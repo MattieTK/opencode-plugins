@@ -44,7 +44,7 @@ No additional dependencies. The plugin bundles a Swift app that displays notific
 
 By default, the plugin uses native macOS Notification Centre banners. These appear in Notification Centre, respect Do Not Disturb, and show the app name as "OpenCode Request".
 
-Optionally, set `nativeMacNotifications: false` to use modal alert dialogs instead. Modal dialogs support multiple action buttons (Accept/Always/Reject) and bypass Do Not Disturb, but don't appear in Notification Centre.
+Optionally, set `nativeMacNotifications: false` to use modal alert dialogs instead. Modal dialogs support multiple action buttons (Accept/Reject/Dismiss) and bypass Do Not Disturb, but don't appear in Notification Centre.
 
 #### Linux
 
@@ -94,27 +94,27 @@ Create `~/.config/opencode/opencode-notify.json`:
 
 ### Options
 
-| Option                   | Type           | Default       | Description                                                            |
-| ------------------------ | -------------- | ------------- | ---------------------------------------------------------------------- |
-| `sounds.permission`      | string         | `"Submarine"` | Sound for permission requests and questions                            |
-| `sounds.error`           | string         | `"Basso"`     | Sound for errors                                                       |
-| `timeout.permission`     | number         | `0`           | Seconds before a permission popup closes by itself. `0` leaves it open |
-| `timeout.question`       | number         | `0`           | The same, for questions                                                |
-| `timeout.error`          | number         | `0`           | The same, for errors                                                   |
-| `timeout.idle`           | number         | `0`           | The same, for idle alerts                                              |
-| `history.enabled`        | boolean        | `false`       | Log popups to a file                                                   |
-| `history.path`           | string \| null | `null`        | Log file. Defaults to `~/.config/opencode/opencode-notify.log`         |
-| `history.retentionDays`  | number         | `30`          | Delete older entries at startup. `0` keeps everything                  |
-| `webhook.url`            | string \| null | `null`        | URL to send alerts to                                                  |
-| `webhook.events`         | array          | all four      | Any of `"permission"`, `"question"`, `"error"` and `"idle"`            |
-| `quietHours.enabled`     | boolean        | `false`       | Enable quiet hours                                                     |
-| `quietHours.start`       | string         | `"22:00"`     | Quiet hours start (HH:MM)                                              |
-| `quietHours.end`         | string         | `"08:00"`     | Quiet hours end (HH:MM)                                                |
-| `notifyChildSessions`    | boolean        | `false`       | Notify for subagent sessions                                           |
-| `terminal`               | string \| null | `null`        | Override terminal detection                                            |
-| `focusAfterAction`       | boolean        | `true`        | Focus terminal after responding to a popup                             |
-| `notifyOnIdle`           | boolean        | `false`       | Notify when the agent stops without requesting input                   |
-| `nativeMacNotifications` | boolean        | `true`        | Use macOS Notification Centre instead of modal dialogs (macOS only)    |
+| Option                   | Type           | Default       | Description                                                                                      |
+| ------------------------ | -------------- | ------------- | ------------------------------------------------------------------------------------------------ |
+| `sounds.permission`      | string         | `"Submarine"` | Sound for permission requests and questions                                                      |
+| `sounds.error`           | string         | `"Basso"`     | Sound for errors                                                                                 |
+| `timeout.permission`     | number         | `0`           | Seconds before a permission popup closes by itself. `0` leaves it open                           |
+| `timeout.question`       | number         | `0`           | The same, for questions                                                                          |
+| `timeout.error`          | number         | `0`           | The same, for errors                                                                             |
+| `timeout.idle`           | number         | `0`           | The same, for idle alerts                                                                        |
+| `history.enabled`        | boolean        | `false`       | Log popups to a file                                                                             |
+| `history.path`           | string \| null | `null`        | Log file. Defaults to `~/.config/opencode/opencode-notify.log`                                   |
+| `history.retentionDays`  | number         | `30`          | Delete older entries at startup. `0` keeps everything                                            |
+| `webhook.url`            | string \| null | `null`        | URL to send alerts to                                                                            |
+| `webhook.events`         | array          | all four      | Any of `"permission"`, `"question"`, `"error"` and `"idle"`                                      |
+| `quietHours.enabled`     | boolean        | `false`       | Enable quiet hours                                                                               |
+| `quietHours.start`       | string         | `"22:00"`     | Quiet hours start (HH:MM)                                                                        |
+| `quietHours.end`         | string         | `"08:00"`     | Quiet hours end (HH:MM)                                                                          |
+| `notifyChildSessions`    | boolean        | `false`       | Notify for subagent sessions                                                                     |
+| `terminal`               | string \| null | `null`        | Override terminal detection                                                                      |
+| `focusAfterAction`       | boolean        | `true`        | Focus terminal after responding to a popup. When `false`, popups have a **Focus** button instead |
+| `notifyOnIdle`           | boolean        | `false`       | Notify when the agent stops without requesting input                                             |
+| `nativeMacNotifications` | boolean        | `true`        | Use macOS Notification Centre instead of modal dialogs (macOS only)                              |
 
 ### Timeouts
 

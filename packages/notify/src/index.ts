@@ -90,16 +90,21 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
     }
   }
 
+  /** Focus the terminal if the user asked to, or if config allows it and they didn't dismiss the popup. */
+  function focusAfter({ action, activated }: NotificationResult): void {
+    const clicked = action.toLowerCase()
+    if (clicked === "focus" || (activated && config.focusAfterAction && clicked !== "dismiss")) {
+      focusTerminal(terminal)
+    }
+  }
+
   async function presentQuestion(question: string | undefined, sessionID?: string): Promise<void> {
     const message = question ?? "Opencode has a question for you"
     const result = await present({ event: "question", message, sessionID }, () =>
       dispatcher.showQuestion(message, config.sounds.permission, terminal.bundleId),
     )
 
-    // Focus terminal if config allows and action was not dismiss
-    if (result?.activated && config.focusAfterAction && result.action.toLowerCase() !== "dismiss") {
-      focusTerminal(terminal)
-    }
+    if (result) focusAfter(result)
   }
 
   // Initialise the notification backend
@@ -138,18 +143,12 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
         // The hook only supports "allow" for one-time approval
         // For "always", we allow once and focus terminal for user to confirm persistence
         output.status = "allow"
-        if (config.focusAfterAction) {
-          focusTerminal(terminal)
-        }
       } else if (action === "reject") {
         output.status = "deny"
       }
       // For "dismissed" or unknown, leave status as "ask" (default)
 
-      // Focus terminal if config allows and action was approved
-      if (result.activated && config.focusAfterAction && (action === "accept" || action === "always")) {
-        focusTerminal(terminal)
-      }
+      focusAfter(result)
     },
 
     // Handle events from the opencode event stream
@@ -218,11 +217,7 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
           }
         }
 
-        // Focus terminal if config allows and action was not dismiss
-        // "view" means user clicked notification body to open terminal
-        if (result.activated && config.focusAfterAction && action !== "dismissed") {
-          focusTerminal(terminal)
-        }
+        focusAfter(result)
         return
       }
 
@@ -351,9 +346,7 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
 
           // Focus terminal so user can respond to the permission there
           // (No HTTP reply needed - user responds directly in terminal)
-          if (result?.activated && config.focusAfterAction && result.action.toLowerCase() !== "dismiss") {
-            focusTerminal(terminal)
-          }
+          if (result) focusAfter(result)
           break
         }
 
@@ -363,9 +356,10 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
           // Extract message from the error union type
           const errorData = props.error?.data as { message?: string } | undefined
           const message = errorData?.message ?? "An error occurred"
-          await present({ event: "error", message, sessionID: props.sessionID }, () =>
+          const result = await present({ event: "error", message, sessionID: props.sessionID }, () =>
             dispatcher.showError(message, config.sounds.error, terminal.bundleId),
           )
+          if (result) focusAfter(result)
           break
         }
 
@@ -380,9 +374,10 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
           hasNotifiedIdle = true
 
           const message = "Agent has stopped and is waiting for input"
-          await present({ event: "idle", message, sessionID: event.properties.sessionID }, () =>
+          const result = await present({ event: "idle", message, sessionID: event.properties.sessionID }, () =>
             dispatcher.showSessionComplete(message, config.sounds.permission, terminal.bundleId),
           )
+          if (result) focusAfter(result)
           break
         }
       }
