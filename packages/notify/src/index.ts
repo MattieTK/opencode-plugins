@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { loadConfig, isQuietHours, type Config } from "./config"
 import { detectTerminal, isTerminalFocused, focusTerminal } from "./terminal"
 import { History, type Alert } from "./history"
+import { Webhook } from "./webhook"
 import { NotificationDispatcher, type NotificationResult } from "./notify"
 
 // Debug logging to file (TUI hides console output)
@@ -41,10 +42,11 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
   let hasNotifiedIdle = false
 
   const history = new History(config.history, log)
+  const webhook = new Webhook(config.webhook, log)
 
   /**
-   * Show a popup unless it should be suppressed, and record it. Returns null if no popup was shown.
-   * Permission requests and questions are shown one at a time.
+   * Send an alert to the webhook, show its popup unless that should be suppressed, and record the
+   * popup. Returns null if no popup was shown. Permission requests and questions are shown one at a time.
    */
   async function present(alert: Alert, show: () => Promise<NotificationResult>): Promise<NotificationResult | null> {
     if (shouldSuppress(config, false)) {
@@ -52,12 +54,18 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
       return null
     }
 
+    const timestamp = new Date().toISOString()
+
+    // A webhook reaches people who are elsewhere, so it doesn't depend on what is on this screen
+    void webhook.send({ timestamp, ...alert })
+
+    if (alert.event === "idle" && !config.notifyOnIdle) return null
+
     if (isTerminalFocused(terminal)) {
       log("Terminal is focused, skipping")
       return null
     }
 
-    const timestamp = new Date().toISOString()
     const needsAnswer = alert.event === "permission" || alert.event === "question"
 
     if (needsAnswer && isShowingNotification) {
@@ -362,19 +370,19 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
         }
 
         case "session.idle": {
-          if (!config.notifyOnIdle) {
+          if (!config.notifyOnIdle && !webhook.wants("idle")) {
             return
           }
 
           if (hasNotifiedIdle) {
             return
           }
+          hasNotifiedIdle = true
 
           const message = "Agent has stopped and is waiting for input"
-          await present({ event: "idle", message, sessionID: event.properties.sessionID }, () => {
-            hasNotifiedIdle = true
-            return dispatcher.showSessionComplete(message, config.sounds.permission, terminal.bundleId)
-          })
+          await present({ event: "idle", message, sessionID: event.properties.sessionID }, () =>
+            dispatcher.showSessionComplete(message, config.sounds.permission, terminal.bundleId),
+          )
           break
         }
       }

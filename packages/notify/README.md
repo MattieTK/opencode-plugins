@@ -12,6 +12,7 @@ System popups with actionable buttons for Opencode. When Opencode needs permissi
 - **Auto-focus** – Optionally focus your terminal after responding to a popup
 - **Timeouts** – Optionally close popups after a set time
 - **History** – Optionally log every popup and how you answered it
+- **Webhook** – Optionally send alerts to Slack, Discord or any URL
 - **Idle alerts** – Optionally alert when the agent stops without requesting input
 
 ## Installation
@@ -74,6 +75,10 @@ Create `~/.config/opencode/opencode-notify.json`:
     "path": null,
     "retentionDays": 30
   },
+  "webhook": {
+    "url": "https://hooks.slack.com/services/...",
+    "events": ["permission", "question", "error", "idle"]
+  },
   "quietHours": {
     "enabled": false,
     "start": "22:00",
@@ -100,6 +105,8 @@ Create `~/.config/opencode/opencode-notify.json`:
 | `history.enabled`        | boolean        | `false`       | Log popups to a file                                                   |
 | `history.path`           | string \| null | `null`        | Log file. Defaults to `~/.config/opencode/opencode-notify.log`         |
 | `history.retentionDays`  | number         | `30`          | Delete older entries at startup. `0` keeps everything                  |
+| `webhook.url`            | string \| null | `null`        | URL to send alerts to                                                  |
+| `webhook.events`         | array          | all four      | Any of `"permission"`, `"question"`, `"error"` and `"idle"`            |
 | `quietHours.enabled`     | boolean        | `false`       | Enable quiet hours                                                     |
 | `quietHours.start`       | string         | `"22:00"`     | Quiet hours start (HH:MM)                                              |
 | `quietHours.end`         | string         | `"08:00"`     | Quiet hours end (HH:MM)                                                |
@@ -135,6 +142,25 @@ With `history.enabled`, each popup adds one line of JSON to `~/.config/opencode/
 - `shown` is `false` for a request that arrived while another popup was open.
 - Nothing is recorded during quiet hours or while your terminal is focused.
 - Commands can contain secrets. The file can only be read by your user account.
+
+### Webhook
+
+Set `webhook.url` to also send alerts somewhere else, such as a Slack channel. Slack and Discord webhook URLs get a readable message. Any other URL gets this JSON in a POST request:
+
+```json
+{
+  "timestamp": "2026-12-22T23:40:00.000Z",
+  "event": "permission",
+  "tool": "bash",
+  "message": "npm test",
+  "sessionID": "ses_123"
+}
+```
+
+- Alerts are sent even when your terminal is focused or another popup is open, but not during quiet hours.
+- Idle alerts are sent whether or not `notifyOnIdle` is on. Leave `"idle"` out of `webhook.events` to stop them.
+- Messages contain the full command or question, so only use a URL you trust with them.
+- You can't answer a request from Slack or Discord.
 
 ### Terminal Detection
 

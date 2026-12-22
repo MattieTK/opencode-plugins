@@ -146,6 +146,51 @@ describe.skipIf(process.platform === "win32")("packaged plugin", () => {
     }
   })
 
+  describe("webhook", () => {
+    const received: any[] = []
+    const server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      async fetch(request) {
+        received.push(await request.json())
+        return new Response()
+      },
+    })
+    afterAll(() => server.stop(true))
+    const [, host] = hosts.at(-1)!
+    const url = server.url.href
+
+    test("receives every request, including one that got no popup", async () => {
+      received.length = 0
+      const events = [...host.permission, ...another(host.permission)]
+      const { notifications } = await replay(host.loader, events, undefined, {
+        webhook: { url, events: ["permission"] },
+      })
+      expect(notifications).toHaveLength(1)
+      expect(received.map(({ event, message }) => [event, message])).toEqual([
+        ["permission", "echo compat"],
+        ["permission", "echo compat"],
+      ])
+    })
+
+    test("receives idle alerts without notifyOnIdle", async () => {
+      received.length = 0
+      const idle = [{ type: "session.execution.succeeded", data: { sessionID: "ses_1" } }]
+      const { notifications } = await replay(host.loader, [...idle, ...idle], undefined, { webhook: { url } })
+      expect(notifications).toHaveLength(0)
+      expect(received).toEqual([
+        { timestamp: expect.any(String), event: "idle", message: expect.any(String), sessionID: "ses_1" },
+      ])
+    })
+
+    test("receives nothing during quiet hours", async () => {
+      received.length = 0
+      const quietHours = { enabled: true, start: "00:00", end: "24:00" }
+      await replay(host.loader, host.permission, undefined, { webhook: { url }, quietHours })
+      expect(received).toEqual([])
+    })
+  })
+
   describe("timeouts", () => {
     const [, host] = hosts.at(-1)!
     const events: Record<string, object[]> = {

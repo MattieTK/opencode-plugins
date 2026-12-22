@@ -24,6 +24,12 @@ export interface HistoryConfig {
   retentionDays: number
 }
 
+/** Also send alerts to a URL, such as a Slack or Discord webhook. */
+export interface WebhookConfig {
+  url: string | null
+  events: Array<"permission" | "question" | "error" | "idle">
+}
+
 export interface QuietHoursConfig {
   enabled: boolean
   start: string // HH:MM format
@@ -34,6 +40,7 @@ export interface Config {
   sounds: SoundConfig
   timeout: TimeoutConfig
   history: HistoryConfig
+  webhook: WebhookConfig
   quietHours: QuietHoursConfig
   notifyChildSessions: boolean
   terminal: string | null
@@ -64,6 +71,10 @@ const DEFAULT_CONFIG: Config = {
     enabled: false,
     path: null,
     retentionDays: 30,
+  },
+  webhook: {
+    url: null,
+    events: ["permission", "question", "error", "idle"],
   },
   quietHours: {
     enabled: false,
@@ -97,6 +108,7 @@ export function loadConfig(): Config {
       sounds: { ...DEFAULT_CONFIG.sounds, ...userConfig.sounds },
       timeout: { ...DEFAULT_CONFIG.timeout, ...userConfig.timeout },
       history: { ...DEFAULT_CONFIG.history, ...userConfig.history },
+      webhook: { ...DEFAULT_CONFIG.webhook, ...userConfig.webhook },
       quietHours: { ...DEFAULT_CONFIG.quietHours, ...userConfig.quietHours },
     }
   } catch {
