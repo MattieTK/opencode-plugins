@@ -45,17 +45,7 @@ Optionally, set `nativeMacNotifications: false` to use modal alert dialogs inste
 
 #### Linux
 
-For action button support, install D-Bus development libraries:
-
-```bash
-# Debian/Ubuntu
-sudo apt install libdbus-1-dev
-
-# Fedora
-sudo dnf install dbus-devel
-```
-
-The plugin will fall back to `notify-send` if D-Bus isn't available, but actions won't work.
+Needs `notify-send`, which most desktops include (package `libnotify-bin` on Debian and Ubuntu, `libnotify` on Fedora and Arch). Action buttons need version 0.8 or later. With older versions the popup is shown without buttons.
 
 #### Windows
 
@@ -134,7 +124,7 @@ When you click a button on a permission popup, the plugin:
 | ------------------------ | ------------------------- | ----------------------------------------- |
 | Action buttons           | No                        | Yes                                       |
 | macOS notifications      | osascript                 | CFUserNotification or Notification Centre |
-| Linux notifications      | notify-send               | D-Bus                                     |
+| Linux notifications      | notify-send               | notify-send with action buttons           |
 | Windows notifications    | node-notifier             | powertoast                                |
 | Permission response      | Manual in terminal        | Click button                              |
 | Terminal focus detection | No                        | Yes                                       |

@@ -40,7 +40,7 @@
   ],
   "scripts": {
     "build": "bun run build:js --outdir dist && tsc --emitDeclarationOnly && bun run build:native",
-    "build:js": "bun build src/index.ts src/server.ts --target node --external powertoast --external node-dbus-notifier --external node-notifier --external detect-terminal --external @opencode-ai/plugin --external @opencode-ai/sdk",
+    "build:js": "bun build src/index.ts src/server.ts --target node --external powertoast --external node-notifier --external detect-terminal --external @opencode-ai/plugin --external @opencode-ai/sdk",
     "build:native": "scripts/build-notifier.sh",
     "dev": "bun --watch src/index.ts",
     "typecheck": "tsc --noEmit",

@@ -3,7 +3,7 @@ import { NotificationDispatcher } from "../notify"
 
 describe("NotificationDispatcher", () => {
   test("initialise returns false when no backend available on unsupported platform", async () => {
-    // On Linux without D-Bus or notify-send, should return false
+    // On Linux without notify-send, should return false
     // This test will behave differently on different platforms
     const dispatcher = new NotificationDispatcher()
     const result = await dispatcher.initialise()

@@ -34,7 +34,11 @@ beforeAll(async () => {
 
   const notifier = `echo "$*" | tr '\\n' ' ' >> "$NOTIFY_LOG"; echo >> "$NOTIFY_LOG"; echo "$NOTIFY_RESPONSE"`
   script(join(packageDir, "dist/OpenCodeNotifier.app/Contents/MacOS/opencode-notifier"), notifier) // macOS
-  script(join(bin, "notify-send"), notifier) // Linux
+  // notify-send prints only the clicked action
+  script(
+    join(bin, "notify-send"),
+    `[ "$1" = --version ] && exit 0; ${notifier.replace("$NOTIFY_RESPONSE", "$NOTIFY_ACTION")}`,
+  ) // Linux
   // Report another app as focused, and never touch the real desktop.
   script(join(bin, "osascript"), "echo SomeOtherApp")
   for (const command of ["open", "wmctrl", "xdotool"]) script(join(bin, command), "exit 1")
@@ -48,7 +52,13 @@ async function replay(loader: string, events: object[], response = { action: "di
   const child = Bun.spawn(
     [process.execPath, join(import.meta.dir, "host.ts"), packageDir, loader, JSON.stringify(events)],
     {
-      env: { HOME: home, PATH: `${bin}:/usr/bin:/bin`, NOTIFY_LOG: log, NOTIFY_RESPONSE: JSON.stringify(response) },
+      env: {
+        HOME: home,
+        PATH: `${bin}:/usr/bin:/bin`,
+        NOTIFY_LOG: log,
+        NOTIFY_RESPONSE: JSON.stringify(response),
+        NOTIFY_ACTION: response.activated ? response.action : "",
+      },
       stderr: "inherit",
     },
   )
@@ -86,8 +96,7 @@ describe.skipIf(process.platform === "win32")("packaged plugin", () => {
         }
       })
 
-      // notify-send cannot report a click, so only the macOS stub can answer.
-      test.skipIf(process.platform !== "darwin")("sends the clicked answer back", async () => {
+      test("sends the clicked answer back", async () => {
         const { replies } = await replay(host.loader, host.permission, { action: "accept", activated: true })
         const asked: any = host.permission.find((event: any) => event.type === "permission.asked")
         const { id, sessionID } = asked.properties ?? asked.data
