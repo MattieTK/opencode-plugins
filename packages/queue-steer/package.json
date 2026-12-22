@@ -1,6 +1,6 @@
 {
   "name": "@mattietk/opencode-queue-steer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OpenCode TUI plugin that queues prompts while the agent is running, lets Up edit the last queued prompt, and adds a steer button",
   "keywords": [
     "opencode",
