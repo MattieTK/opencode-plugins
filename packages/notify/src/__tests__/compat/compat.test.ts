@@ -74,7 +74,7 @@ async function replay(
   const output = await new Response(child.stdout).text()
   const result = JSON.parse(output.trim().split("\n").at(-1)!) as { error?: string; replies: any[] }
   const notifications = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []
-  return { ...result, notifications }
+  return { ...result, notifications, home }
 }
 
 /** The same request again under new IDs, as when the agent runs two tools at once. */
@@ -120,6 +120,31 @@ describe.skipIf(process.platform === "win32")("packaged plugin", () => {
       })
     })
   }
+
+  describe("history", () => {
+    for (const [version, host] of [hosts[0]!, hosts.at(-1)!]) {
+      test(`records popups and skipped requests on OpenCode ${version}`, async () => {
+        const answer = { action: "reject", activated: true }
+        const events = [...host.permission, ...another(host.permission)]
+        const { home } = await replay(host.loader, events, answer, {
+          history: { enabled: true, path: "~/history.log" },
+        })
+        const lines = readFileSync(join(home, "history.log"), "utf8").trim().split("\n")
+        const common = {
+          timestamp: expect.any(String),
+          event: "permission",
+          tool: expect.stringMatching(/^(bash|shell)$/), // V2 renamed it
+          message: expect.stringContaining("echo compat"),
+          sessionID: expect.stringMatching(/^ses/),
+        }
+        // The skipped request is written first, because the first popup is still open
+        expect(lines.map((line) => JSON.parse(line))).toEqual([
+          { ...common, shown: false, response: null },
+          { ...common, shown: true, response: "reject" },
+        ])
+      })
+    }
+  })
 
   describe("timeouts", () => {
     const [, host] = hosts.at(-1)!

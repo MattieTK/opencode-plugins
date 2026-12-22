@@ -10,6 +10,8 @@ System popups with actionable buttons for Opencode. When Opencode needs permissi
 - **Quiet hours** – Optionally silence alerts during specified times
 - **Child session control** – Choose whether to notify for subagent sessions
 - **Auto-focus** – Optionally focus your terminal after responding to a popup
+- **Timeouts** – Optionally close popups after a set time
+- **History** – Optionally log every popup and how you answered it
 - **Idle alerts** – Optionally alert when the agent stops without requesting input
 
 ## Installation
@@ -67,6 +69,11 @@ Create `~/.config/opencode/opencode-notify.json`:
     "error": 30,
     "idle": 60
   },
+  "history": {
+    "enabled": true,
+    "path": null,
+    "retentionDays": 30
+  },
   "quietHours": {
     "enabled": false,
     "start": "22:00",
@@ -90,6 +97,9 @@ Create `~/.config/opencode/opencode-notify.json`:
 | `timeout.question`       | number         | `0`           | The same, for questions                                                |
 | `timeout.error`          | number         | `0`           | The same, for errors                                                   |
 | `timeout.idle`           | number         | `0`           | The same, for idle alerts                                              |
+| `history.enabled`        | boolean        | `false`       | Log popups to a file                                                   |
+| `history.path`           | string \| null | `null`        | Log file. Defaults to `~/.config/opencode/opencode-notify.log`         |
+| `history.retentionDays`  | number         | `30`          | Delete older entries at startup. `0` keeps everything                  |
 | `quietHours.enabled`     | boolean        | `false`       | Enable quiet hours                                                     |
 | `quietHours.start`       | string         | `"22:00"`     | Quiet hours start (HH:MM)                                              |
 | `quietHours.end`         | string         | `"08:00"`     | Quiet hours end (HH:MM)                                                |
@@ -104,6 +114,27 @@ Create `~/.config/opencode/opencode-notify.json`:
 A popup that times out does nothing else: the request stays open in OpenCode, and your terminal is not brought to the front.
 
 macOS banners and Linux popups with buttons close after 5 minutes even when the timeout is `0`. On Windows, the timeout also sets how long the plugin listens for a click, which is 6 seconds by default.
+
+### History
+
+With `history.enabled`, each popup adds one line of JSON to `~/.config/opencode/opencode-notify.log`, so you can see what happened while you were away:
+
+```jsonl
+{
+  "timestamp": "2026-12-22T23:40:00.000Z",
+  "event": "permission",
+  "tool": "bash",
+  "message": "npm test",
+  "sessionID": "ses_123",
+  "shown": true,
+  "response": "accept"
+}
+```
+
+- A line is written when its popup closes. `response` is how it ended: the button clicked, `view`, `dismissed` or `timeout`.
+- `shown` is `false` for a request that arrived while another popup was open.
+- Nothing is recorded during quiet hours or while your terminal is focused.
+- Commands can contain secrets. The file can only be read by your user account.
 
 ### Terminal Detection
 

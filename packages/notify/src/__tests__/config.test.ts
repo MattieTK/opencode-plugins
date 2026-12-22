@@ -5,6 +5,7 @@ describe("isQuietHours", () => {
   const baseConfig: Config = {
     sounds: { permission: "Submarine", error: "Basso" },
     timeout: { permission: 0, question: 0, error: 0, idle: 0 },
+    history: { enabled: false, path: null, retentionDays: 30 },
     quietHours: { enabled: false, start: "22:00", end: "08:00" },
     notifyChildSessions: false,
     terminal: null,

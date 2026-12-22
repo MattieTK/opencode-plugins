@@ -97,8 +97,8 @@ export class NotificationDispatcher {
   /**
    * Show a session completion notification.
    */
-  async showSessionComplete(message: string, sound?: string, activateBundleId?: string): Promise<void> {
-    await this.notify({
+  async showSessionComplete(message: string, sound?: string, activateBundleId?: string): Promise<NotificationResult> {
+    return this.notify({
       title: "Opencode",
       timeout: this.config?.timeout.idle,
       message,
@@ -110,8 +110,8 @@ export class NotificationDispatcher {
   /**
    * Show an error notification.
    */
-  async showError(message: string, sound?: string, activateBundleId?: string): Promise<void> {
-    await this.notify({
+  async showError(message: string, sound?: string, activateBundleId?: string): Promise<NotificationResult> {
+    return this.notify({
       title: "Opencode Error",
       timeout: this.config?.timeout.error,
       message,

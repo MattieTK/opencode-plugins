@@ -15,6 +15,15 @@ export interface TimeoutConfig {
   idle: number
 }
 
+/** A JSON Lines log of every popup. */
+export interface HistoryConfig {
+  enabled: boolean
+  /** Log file, or null for ~/.config/opencode/opencode-notify.log */
+  path: string | null
+  /** Delete entries older than this many days at startup. 0 keeps everything. */
+  retentionDays: number
+}
+
 export interface QuietHoursConfig {
   enabled: boolean
   start: string // HH:MM format
@@ -24,6 +33,7 @@ export interface QuietHoursConfig {
 export interface Config {
   sounds: SoundConfig
   timeout: TimeoutConfig
+  history: HistoryConfig
   quietHours: QuietHoursConfig
   notifyChildSessions: boolean
   terminal: string | null
@@ -49,6 +59,11 @@ const DEFAULT_CONFIG: Config = {
     question: 0,
     error: 0,
     idle: 0,
+  },
+  history: {
+    enabled: false,
+    path: null,
+    retentionDays: 30,
   },
   quietHours: {
     enabled: false,
@@ -81,6 +96,7 @@ export function loadConfig(): Config {
       ...userConfig,
       sounds: { ...DEFAULT_CONFIG.sounds, ...userConfig.sounds },
       timeout: { ...DEFAULT_CONFIG.timeout, ...userConfig.timeout },
+      history: { ...DEFAULT_CONFIG.history, ...userConfig.history },
       quietHours: { ...DEFAULT_CONFIG.quietHours, ...userConfig.quietHours },
     }
   } catch {
