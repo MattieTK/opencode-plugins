@@ -21,14 +21,19 @@ echo "Building OpenCodeNotifier.app..."
 # Create app bundle structure
 mkdir -p "$APP_DIR/Contents/MacOS"
 
-# Compile for arm64
-swiftc -O -target arm64-apple-macosx11.0 "$SWIFT_SRC" -o /tmp/opencode-notifier-arm64 2>/dev/null
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
 
-# Compile for x86_64
-swiftc -O -target x86_64-apple-macosx11.0 "$SWIFT_SRC" -o /tmp/opencode-notifier-x86_64 2>/dev/null
+# Compile for arm64. Warnings are off because the legacy notification API is deprecated (see AGENTS.md).
+swiftc -O -suppress-warnings -target arm64-apple-macosx11.0 "$SWIFT_SRC" -o "$WORK_DIR/arm64"
+
+# Compile for x86_64. Recent Command Line Tools ship the Swift compatibility libraries for arm64 only,
+# so linking them fails. The notifier uses none of the features they backport.
+swiftc -O -suppress-warnings -target x86_64-apple-macosx11.0 -runtime-compatibility-version none \
+    "$SWIFT_SRC" -o "$WORK_DIR/x86_64"
 
 # Create universal binary
-lipo -create /tmp/opencode-notifier-arm64 /tmp/opencode-notifier-x86_64 \
+lipo -create "$WORK_DIR/arm64" "$WORK_DIR/x86_64" \
     -output "$APP_DIR/Contents/MacOS/opencode-notifier"
 
 chmod +x "$APP_DIR/Contents/MacOS/opencode-notifier"
@@ -66,8 +71,5 @@ EOF
 # Skip explicit codesign - linker's automatic ad-hoc signing is sufficient
 # and explicit signing can cause issues on modern macOS
 # codesign --force --deep --sign - "$APP_DIR"
-
-# Clean up
-rm -f /tmp/opencode-notifier-arm64 /tmp/opencode-notifier-x86_64
 
 echo "Built: $APP_DIR"

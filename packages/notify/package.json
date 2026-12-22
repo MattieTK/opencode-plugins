@@ -1,7 +1,25 @@
 {
   "name": "opencode-notify",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "System popups with actionable buttons for Opencode",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "notifications"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MattieTK/opencode-plugins.git",
+    "directory": "packages/notify"
+  },
+  "homepage": "https://github.com/MattieTK/opencode-plugins/tree/main/packages/notify#readme",
+  "bugs": {
+    "url": "https://github.com/MattieTK/opencode-plugins/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -27,13 +45,13 @@
     "dev": "bun --watch src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "test:watch": "bun test --watch"
+    "test:watch": "bun test --watch",
+    "prepack": "bun run build && test -x dist/OpenCodeNotifier.app/Contents/MacOS/opencode-notifier"
   },
   "dependencies": {
     "detect-terminal": "^1.0.0"
   },
   "optionalDependencies": {
-    "node-dbus-notifier": "^1.0.0",
     "node-notifier": "^10.0.1",
     "powertoast": "^3.0.0"
   },
@@ -41,21 +59,17 @@
     "@opencode-ai/plugin": "*",
     "@opencode-ai/sdk": "*"
   },
+  "devDependencies": {
+    "@opencode-ai/plugin": "~1.1.48",
+    "@opencode-ai/sdk": "~1.1.48",
+    "@types/node-notifier": "^8.0.5",
+    "bun-types": "^1.3.8",
+    "typescript": "^5.9.3"
+  },
   "opencode": {
     "name": "opencode-notify",
     "displayName": "Opencode Notify",
     "description": "Native OS notifications with actionable buttons",
     "entry": "dist/index.js"
-  },
-  "keywords": [
-    "opencode",
-    "opencode-plugin",
-    "notifications"
-  ],
-  "license": "MIT",
-  "devDependencies": {
-    "@types/node-notifier": "^8.0.5",
-    "bun-types": "^1.3.8",
-    "typescript": "^5.9.3"
   }
 }

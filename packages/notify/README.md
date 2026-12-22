@@ -59,7 +59,7 @@ The plugin will fall back to `notify-send` if D-Bus isn't available, but actions
 
 #### Windows
 
-Requires Windows 10 version 1709 or later. Button clicks need PowerShell 7.1 or later (`pwsh`). With Windows PowerShell the popup is shown but clicks are not reported. Some Windows setups do not report clicks even then ([#6](https://github.com/MattieTK/opencode-notify/issues/6)).
+Requires Windows 10 version 1709 or later. Button clicks need PowerShell 7.1 or later (`pwsh`). With Windows PowerShell the popup is shown but clicks are not reported. Some Windows setups do not report clicks even then ([#8](https://github.com/MattieTK/opencode-plugins/issues/8)).
 
 ## Configuration
 
@@ -141,17 +141,17 @@ When you click a button on a permission popup, the plugin:
 ## Development
 
 ```bash
-# Install dependencies
-bun install
+# Install dependencies, from the repository root
+pnpm install
 
 # Run tests, including the built package against events recorded from OpenCode 1.x and 2.x
 bun test
 
 # Type check
-bun run typecheck
+pnpm run typecheck
 
-# Build
-bun run build
+# Build. The macOS popup app is only built on a Mac, with the Xcode Command Line Tools
+pnpm run build
 ```
 
 ## Licence
