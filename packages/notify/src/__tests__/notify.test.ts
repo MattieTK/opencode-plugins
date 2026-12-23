@@ -1,9 +1,12 @@
 import { describe, expect, test, mock, beforeEach } from "bun:test"
 import { NotificationDispatcher } from "../notify"
+import { LinuxNotifier } from "../notify/linux"
+import { MacOSNotifier } from "../notify/macos"
+import type { NotificationOptions, Notifier } from "../notify/types"
 
 describe("NotificationDispatcher", () => {
   test("initialise returns false when no backend available on unsupported platform", async () => {
-    // On Linux without D-Bus or notify-send, should return false
+    // On Linux without notify-send, should return false
     // This test will behave differently on different platforms
     const dispatcher = new NotificationDispatcher()
     const result = await dispatcher.initialise()
@@ -123,6 +126,43 @@ describe("NotificationDispatcher", () => {
       sound: "Submarine",
       actions: ["View", "Dismiss"],
       activateBundleId: "com.test.app",
+    })
+  })
+
+  describe("buttons", () => {
+    /** The options each kind of popup passes to a platform's notifier. */
+    const shown = async (notifier: Notifier, focusAfterAction: boolean) => {
+      const dispatcher = new NotificationDispatcher()
+      const seen: NotificationOptions[] = []
+      notifier.notify = async (options) => {
+        seen.push(options)
+        return { action: "dismissed", activated: false }
+      }
+      Object.assign(dispatcher, { notifier, initialised: true, config: { focusAfterAction, timeout: {} } })
+      await dispatcher.showPermissionRequest("Bash", "ls", "Submarine", "com.test.app")
+      await dispatcher.showQuestion("Which?", "Submarine", "com.test.app")
+      await dispatcher.showError("Failed", "Basso", "com.test.app")
+      return seen
+    }
+
+    test("macOS dialogs get three buttons, including Reject", async () => {
+      const [permission] = await shown(new MacOSNotifier(), true)
+      expect(permission!.actions).toEqual(["Accept", "Reject", "Dismiss"])
+    })
+
+    test("other platforms keep Always", async () => {
+      const [permission] = await shown(new LinuxNotifier(), true)
+      expect(permission!.actions).toEqual(["Accept", "Always", "Reject", "Dismiss"])
+    })
+
+    test("popups offer Focus when they don't focus the terminal themselves", async () => {
+      const seen = await shown(new MacOSNotifier(), false)
+      expect(seen.map((options) => options.actions)).toEqual([
+        ["Accept", "Reject", "Focus"],
+        ["Focus", "Dismiss"],
+        ["Focus", "Dismiss"],
+      ])
+      expect(seen.map((options) => options.activateBundleId)).toEqual([undefined, undefined, undefined])
     })
   })
 })

@@ -63,6 +63,11 @@ export class NotificationDispatcher {
     return false
   }
 
+  /** Without focusAfterAction, popups get a Focus button instead. */
+  private get offersFocus(): boolean {
+    return this.config?.focusAfterAction === false
+  }
+
   async notify(options: NotificationOptions): Promise<NotificationResult> {
     if (!this.notifier) {
       const available = await this.initialise()
@@ -71,11 +76,13 @@ export class NotificationDispatcher {
       }
     }
 
-    return this.notifier.notify(options)
+    // The macOS app brings this app to the front after any click, so leave it out when that isn't wanted
+    const activateBundleId = this.offersFocus ? undefined : options.activateBundleId
+    return this.notifier.notify({ ...options, activateBundleId })
   }
 
   /**
-   * Show a permission request notification with Accept/Always/Reject buttons.
+   * Show a permission request notification with Accept, Always, Reject and Dismiss buttons.
    */
   async showPermissionRequest(
     tool: string,
@@ -83,12 +90,15 @@ export class NotificationDispatcher {
     sound?: string,
     activateBundleId?: string,
   ): Promise<NotificationResult> {
+    const close = this.offersFocus ? "Focus" : "Dismiss"
     return this.notify({
       title: "Opencode Permission Request",
+      timeout: this.config?.timeout.permission,
       subtitle: tool,
       message: command.length > 100 ? command.slice(0, 100) + "…" : command,
       sound,
-      actions: ["Accept", "Always", "Reject", "Dismiss"],
+      // macOS dialogs only have room for three buttons
+      actions: ["Accept", ...(this.notifier instanceof MacOSNotifier ? [] : ["Always"]), "Reject", close],
       activateBundleId,
     })
   }
@@ -96,9 +106,11 @@ export class NotificationDispatcher {
   /**
    * Show a session completion notification.
    */
-  async showSessionComplete(message: string, sound?: string, activateBundleId?: string): Promise<void> {
-    await this.notify({
+  async showSessionComplete(message: string, sound?: string, activateBundleId?: string): Promise<NotificationResult> {
+    return this.notify({
       title: "Opencode",
+      actions: this.offersFocus ? ["Focus", "Dismiss"] : undefined,
+      timeout: this.config?.timeout.idle,
       message,
       sound,
       activateBundleId,
@@ -108,9 +120,11 @@ export class NotificationDispatcher {
   /**
    * Show an error notification.
    */
-  async showError(message: string, sound?: string, activateBundleId?: string): Promise<void> {
-    await this.notify({
+  async showError(message: string, sound?: string, activateBundleId?: string): Promise<NotificationResult> {
+    return this.notify({
       title: "Opencode Error",
+      actions: this.offersFocus ? ["Focus", "Dismiss"] : undefined,
+      timeout: this.config?.timeout.error,
       message,
       sound,
       activateBundleId,
@@ -124,9 +138,10 @@ export class NotificationDispatcher {
   async showQuestion(question: string, sound?: string, activateBundleId?: string): Promise<NotificationResult> {
     return this.notify({
       title: "Opencode Question",
+      timeout: this.config?.timeout.question,
       message: question,
       sound,
-      actions: ["View", "Dismiss"],
+      actions: [this.offersFocus ? "Focus" : "View", "Dismiss"],
       activateBundleId,
     })
   }

@@ -1,4 +1,4 @@
-export type NotificationAction = "accept" | "always" | "reject" | "dismissed"
+export type NotificationAction = "accept" | "always" | "reject" | "focus" | "dismissed"
 
 export interface NotificationOptions {
   title: string
@@ -6,6 +6,7 @@ export interface NotificationOptions {
   subtitle?: string
   sound?: string
   actions?: string[]
+  /** Seconds before the popup closes by itself, or 0 to leave it open */
   timeout?: number
   /** macOS bundle ID to activate when notification is clicked */
   activateBundleId?: string

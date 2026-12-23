@@ -73,7 +73,7 @@ func printUsage() {
       -subtitle <string>   Alert informative text
       -sound <string>      Sound name (e.g., "default", "Ping")
       -actions <a,b,c>     Comma-separated button labels (max 3 for dialog, 1 for native)
-      -timeout <seconds>   Auto-dismiss timeout (0 = wait forever)
+      -timeout <seconds>   Auto-dismiss timeout (0 = wait forever, or 5 minutes with -native)
       -sender <bundleId>   App to activate after action
       -json                Output result as JSON
       -native              Use Notification Centre instead of modal dialog
@@ -232,9 +232,6 @@ func showNativeNotification(args: NotificationArgs) {
         // Remove notification on timeout
         center.removeDeliveredNotification(notification)
         outputResult(action: "timeout", activated: false, json: args.json)
-        if let bundleId = args.bundleId {
-            activateApp(bundleId: bundleId)
-        }
         exit(1)
     }
 }
@@ -319,11 +316,6 @@ func main() {
     // Handle timeout
     if result != 0 {
         outputResult(action: "timeout", activated: false, json: args.json)
-
-        // Activate sender app if specified
-        if let bundleId = args.bundleId {
-            activateApp(bundleId: bundleId)
-        }
         exit(1)
     }
 

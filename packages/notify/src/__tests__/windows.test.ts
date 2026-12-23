@@ -144,6 +144,25 @@ describe.skipIf(process.platform === "win32")("WindowsNotifier with the installe
     expect(await notify(activated(""))).toEqual({ action: "view", activated: true })
   })
 
+  test("passes the timeout to powertoast", async () => {
+    const seen: Record<string, unknown> = {}
+    class Toast extends EventEmitter {
+      constructor(options: { expiration?: number }) {
+        super()
+        seen.expiration = options.expiration
+      }
+      async show(options: { keepalive?: number }) {
+        seen.keepalive = options.keepalive
+      }
+    }
+    const notifier = new WindowsNotifier()
+    ;(notifier as unknown as { powertoast: unknown }).powertoast = { Toast, isWinRTAvailable: true }
+    // This toast never reports an event, so only the timeout can settle it
+    const result = await notifier.notify({ title: "Opencode", message: "Failed", timeout: 0.05 })
+    expect(result).toEqual({ action: "dismissed", activated: false })
+    expect(seen).toEqual({ expiration: 0.05, keepalive: 0.05 })
+  })
+
   test("settles when the toast times out", async () => {
     expect(await notify("<@onDismissed>TimedOut</@onDismissed>")).toEqual({ action: "dismissed", activated: false })
   })

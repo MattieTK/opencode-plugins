@@ -10,6 +10,9 @@ System popups with actionable buttons for Opencode. When Opencode needs permissi
 - **Quiet hours** – Optionally silence alerts during specified times
 - **Child session control** – Choose whether to notify for subagent sessions
 - **Auto-focus** – Optionally focus your terminal after responding to a popup
+- **Timeouts** – Optionally close popups after a set time
+- **History** – Optionally log every popup and how you answered it
+- **Webhook** – Optionally send alerts to Slack, Discord or any URL
 - **Idle alerts** – Optionally alert when the agent stops without requesting input
 
 ## Installation
@@ -41,21 +44,11 @@ No additional dependencies. The plugin bundles a Swift app that displays notific
 
 By default, the plugin uses native macOS Notification Centre banners. These appear in Notification Centre, respect Do Not Disturb, and show the app name as "OpenCode Request".
 
-Optionally, set `nativeMacNotifications: false` to use modal alert dialogs instead. Modal dialogs support multiple action buttons (Accept/Always/Reject) and bypass Do Not Disturb, but don't appear in Notification Centre.
+Optionally, set `nativeMacNotifications: false` to use modal alert dialogs instead. Modal dialogs support multiple action buttons (Accept/Reject/Dismiss) and bypass Do Not Disturb, but don't appear in Notification Centre.
 
 #### Linux
 
-For action button support, install D-Bus development libraries:
-
-```bash
-# Debian/Ubuntu
-sudo apt install libdbus-1-dev
-
-# Fedora
-sudo dnf install dbus-devel
-```
-
-The plugin will fall back to `notify-send` if D-Bus isn't available, but actions won't work.
+Needs `notify-send`, which most desktops include (package `libnotify-bin` on Debian and Ubuntu, `libnotify` on Fedora and Arch). Action buttons need version 0.8 or later. With older versions the popup is shown without buttons.
 
 #### Windows
 
@@ -70,6 +63,21 @@ Create `~/.config/opencode/opencode-notify.json`:
   "sounds": {
     "permission": "Submarine",
     "error": "Basso"
+  },
+  "timeout": {
+    "permission": 0,
+    "question": 0,
+    "error": 30,
+    "idle": 60
+  },
+  "history": {
+    "enabled": true,
+    "path": null,
+    "retentionDays": 30
+  },
+  "webhook": {
+    "url": "https://hooks.slack.com/services/...",
+    "events": ["permission", "question", "error", "idle"]
   },
   "quietHours": {
     "enabled": false,
@@ -86,18 +94,73 @@ Create `~/.config/opencode/opencode-notify.json`:
 
 ### Options
 
-| Option                   | Type           | Default       | Description                                                         |
-| ------------------------ | -------------- | ------------- | ------------------------------------------------------------------- |
-| `sounds.permission`      | string         | `"Submarine"` | Sound for permission requests and questions                         |
-| `sounds.error`           | string         | `"Basso"`     | Sound for errors                                                    |
-| `quietHours.enabled`     | boolean        | `false`       | Enable quiet hours                                                  |
-| `quietHours.start`       | string         | `"22:00"`     | Quiet hours start (HH:MM)                                           |
-| `quietHours.end`         | string         | `"08:00"`     | Quiet hours end (HH:MM)                                             |
-| `notifyChildSessions`    | boolean        | `false`       | Notify for subagent sessions                                        |
-| `terminal`               | string \| null | `null`        | Override terminal detection                                         |
-| `focusAfterAction`       | boolean        | `true`        | Focus terminal after responding to a popup                          |
-| `notifyOnIdle`           | boolean        | `false`       | Notify when the agent stops without requesting input                |
-| `nativeMacNotifications` | boolean        | `true`        | Use macOS Notification Centre instead of modal dialogs (macOS only) |
+| Option                   | Type           | Default       | Description                                                                                      |
+| ------------------------ | -------------- | ------------- | ------------------------------------------------------------------------------------------------ |
+| `sounds.permission`      | string         | `"Submarine"` | Sound for permission requests and questions                                                      |
+| `sounds.error`           | string         | `"Basso"`     | Sound for errors                                                                                 |
+| `timeout.permission`     | number         | `0`           | Seconds before a permission popup closes by itself. `0` leaves it open                           |
+| `timeout.question`       | number         | `0`           | The same, for questions                                                                          |
+| `timeout.error`          | number         | `0`           | The same, for errors                                                                             |
+| `timeout.idle`           | number         | `0`           | The same, for idle alerts                                                                        |
+| `history.enabled`        | boolean        | `false`       | Log popups to a file                                                                             |
+| `history.path`           | string \| null | `null`        | Log file. Defaults to `~/.config/opencode/opencode-notify.log`                                   |
+| `history.retentionDays`  | number         | `30`          | Delete older entries at startup. `0` keeps everything                                            |
+| `webhook.url`            | string \| null | `null`        | URL to send alerts to                                                                            |
+| `webhook.events`         | array          | all four      | Any of `"permission"`, `"question"`, `"error"` and `"idle"`                                      |
+| `quietHours.enabled`     | boolean        | `false`       | Enable quiet hours                                                                               |
+| `quietHours.start`       | string         | `"22:00"`     | Quiet hours start (HH:MM)                                                                        |
+| `quietHours.end`         | string         | `"08:00"`     | Quiet hours end (HH:MM)                                                                          |
+| `notifyChildSessions`    | boolean        | `false`       | Notify for subagent sessions                                                                     |
+| `terminal`               | string \| null | `null`        | Override terminal detection                                                                      |
+| `focusAfterAction`       | boolean        | `true`        | Focus terminal after responding to a popup. When `false`, popups have a **Focus** button instead |
+| `notifyOnIdle`           | boolean        | `false`       | Notify when the agent stops without requesting input                                             |
+| `nativeMacNotifications` | boolean        | `true`        | Use macOS Notification Centre instead of modal dialogs (macOS only)                              |
+
+### Timeouts
+
+A popup that times out does nothing else: the request stays open in OpenCode, and your terminal is not brought to the front.
+
+macOS banners and Linux popups with buttons close after 5 minutes even when the timeout is `0`. On Windows, the timeout also sets how long the plugin listens for a click, which is 6 seconds by default.
+
+### History
+
+With `history.enabled`, each popup adds one line of JSON to `~/.config/opencode/opencode-notify.log`, so you can see what happened while you were away:
+
+```jsonl
+{
+  "timestamp": "2026-12-22T23:40:00.000Z",
+  "event": "permission",
+  "tool": "bash",
+  "message": "npm test",
+  "sessionID": "ses_123",
+  "shown": true,
+  "response": "accept"
+}
+```
+
+- A line is written when its popup closes. `response` is how it ended: the button clicked, `view`, `dismissed` or `timeout`.
+- `shown` is `false` for a request that arrived while another popup was open.
+- Nothing is recorded during quiet hours or while your terminal is focused.
+- Commands can contain secrets. The file can only be read by your user account.
+
+### Webhook
+
+Set `webhook.url` to also send alerts somewhere else, such as a Slack channel. Slack and Discord webhook URLs get a readable message. Any other URL gets this JSON in a POST request:
+
+```json
+{
+  "timestamp": "2026-12-22T23:40:00.000Z",
+  "event": "permission",
+  "tool": "bash",
+  "message": "npm test",
+  "sessionID": "ses_123"
+}
+```
+
+- Alerts are sent even when your terminal is focused or another popup is open, but not during quiet hours.
+- Idle alerts are sent whether or not `notifyOnIdle` is on. Leave `"idle"` out of `webhook.events` to stop them.
+- Messages contain the full command or question, so only use a URL you trust with them.
+- You can't answer a request from Slack or Discord.
 
 ### Terminal Detection
 
@@ -134,7 +197,7 @@ When you click a button on a permission popup, the plugin:
 | ------------------------ | ------------------------- | ----------------------------------------- |
 | Action buttons           | No                        | Yes                                       |
 | macOS notifications      | osascript                 | CFUserNotification or Notification Centre |
-| Linux notifications      | notify-send               | D-Bus                                     |
+| Linux notifications      | notify-send               | notify-send with action buttons           |
 | Windows notifications    | node-notifier             | powertoast                                |
 | Permission response      | Manual in terminal        | Click button                              |
 | Terminal focus detection | No                        | Yes                                       |

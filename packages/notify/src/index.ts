@@ -4,7 +4,9 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { loadConfig, isQuietHours, type Config } from "./config"
 import { detectTerminal, isTerminalFocused, focusTerminal } from "./terminal"
-import { NotificationDispatcher } from "./notify"
+import { History, type Alert } from "./history"
+import { Webhook } from "./webhook"
+import { NotificationDispatcher, type NotificationResult } from "./notify"
 
 // Debug logging to file (TUI hides console output)
 const LOG_FILE = join(homedir(), ".opencode-notify.log")
@@ -39,6 +41,72 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
   // Track whether we've already notified for idle state (reset when agent becomes active)
   let hasNotifiedIdle = false
 
+  const history = new History(config.history, log)
+  const webhook = new Webhook(config.webhook, log)
+
+  /**
+   * Send an alert to the webhook, show its popup unless that should be suppressed, and record the
+   * popup. Returns null if no popup was shown. Permission requests and questions are shown one at a time.
+   */
+  async function present(alert: Alert, show: () => Promise<NotificationResult>): Promise<NotificationResult | null> {
+    if (shouldSuppress(config, false)) {
+      log("Suppressed by config")
+      return null
+    }
+
+    const timestamp = new Date().toISOString()
+
+    // A webhook reaches people who are elsewhere, so it doesn't depend on what is on this screen
+    void webhook.send({ timestamp, ...alert })
+
+    if (alert.event === "idle" && !config.notifyOnIdle) return null
+
+    if (isTerminalFocused(terminal)) {
+      log("Terminal is focused, skipping")
+      return null
+    }
+
+    const needsAnswer = alert.event === "permission" || alert.event === "question"
+
+    if (needsAnswer && isShowingNotification) {
+      log("Already showing a notification, skipping")
+      history.record({ timestamp, ...alert, shown: false, response: null })
+      return null
+    }
+
+    log(`Showing ${alert.event} notification: ${alert.message.slice(0, 50)}`)
+    if (needsAnswer) isShowingNotification = true
+
+    try {
+      const result = await show()
+      log(`Result: action=${result.action}, activated=${result.activated}`)
+      history.record({ timestamp, ...alert, shown: available, response: result.action.toLowerCase() })
+      return result
+    } catch (err) {
+      log(`Error showing notification: ${err}`)
+      return null
+    } finally {
+      if (needsAnswer) isShowingNotification = false
+    }
+  }
+
+  /** Focus the terminal if the user asked to, or if config allows it and they didn't dismiss the popup. */
+  function focusAfter({ action, activated }: NotificationResult): void {
+    const clicked = action.toLowerCase()
+    if (clicked === "focus" || (activated && config.focusAfterAction && clicked !== "dismiss")) {
+      focusTerminal(terminal)
+    }
+  }
+
+  async function presentQuestion(question: string | undefined, sessionID?: string): Promise<void> {
+    const message = question ?? "Opencode has a question for you"
+    const result = await present({ event: "question", message, sessionID }, () =>
+      dispatcher.showQuestion(message, config.sounds.permission, terminal.bundleId),
+    )
+
+    if (result) focusAfter(result)
+  }
+
   // Initialise the notification backend
   const available = await dispatcher.initialise(config)
   if (!available) {
@@ -60,61 +128,27 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
 
       log(`permission.ask: id=${input.id}, type=${input.type}, pattern=${patterns}`)
 
-      if (shouldSuppress(config, false)) {
-        log(` Suppressed by config`)
-        // Leave status as "ask" to let the terminal handle it
-        return
-      }
-
-      if (isTerminalFocused(terminal)) {
-        log(` Terminal is focused, skipping`)
-        // Leave status as "ask" to let the terminal handle it
-        return
-      }
-
-      if (isShowingNotification) {
-        log(` Already showing a notification, skipping`)
-        return
-      }
-
       const message = patterns || input.title || "Permission requested"
+      const result = await present({ event: "permission", tool: input.type, message, sessionID: input.sessionID }, () =>
+        dispatcher.showPermissionRequest(input.type, message, config.sounds.permission, terminal.bundleId),
+      )
+      // Leave status as "ask" to let the terminal handle it
+      if (!result) return
 
-      log(`Showing permission notification: ${input.type} - ${message}`)
-      isShowingNotification = true
+      const action = result.action.toLowerCase()
 
-      try {
-        const result = await dispatcher.showPermissionRequest(
-          input.type,
-          message,
-          config.sounds.permission,
-          terminal.bundleId,
-        )
-
-        console.log(`[opencode-notify] Permission result: action=${result.action}, activated=${result.activated}`)
-
-        const action = result.action.toLowerCase()
-
-        if (action === "accept") {
-          output.status = "allow"
-        } else if (action === "always") {
-          // The hook only supports "allow" for one-time approval
-          // For "always", we allow once and focus terminal for user to confirm persistence
-          output.status = "allow"
-          if (config.focusAfterAction) {
-            focusTerminal(terminal)
-          }
-        } else if (action === "reject") {
-          output.status = "deny"
-        }
-        // For "dismissed" or unknown, leave status as "ask" (default)
-
-        // Focus terminal if config allows and action was approved
-        if (result.activated && config.focusAfterAction && (action === "accept" || action === "always")) {
-          focusTerminal(terminal)
-        }
-      } finally {
-        isShowingNotification = false
+      if (action === "accept") {
+        output.status = "allow"
+      } else if (action === "always") {
+        // The hook only supports "allow" for one-time approval
+        // For "always", we allow once and focus terminal for user to confirm persistence
+        output.status = "allow"
+      } else if (action === "reject") {
+        output.status = "deny"
       }
+      // For "dismissed" or unknown, leave status as "ask" (default)
+
+      focusAfter(result)
     },
 
     // Handle events from the opencode event stream
@@ -144,80 +178,46 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
           seenRequests.add(props.id)
         }
 
-        if (shouldSuppress(config, false)) {
-          log("Suppressed by config")
-          return
-        }
-
-        if (isTerminalFocused(terminal)) {
-          log("Terminal is focused, skipping")
-          return
-        }
-
-        if (isShowingNotification) {
-          log("Already showing a notification, skipping")
-          return
-        }
-
         const permissionType = props.permission ?? "Permission"
-        const patterns = props.patterns?.join(", ") ?? ""
-        const message = patterns || "Permission requested"
+        const message = props.patterns?.join(", ") || "Permission requested"
+        const result = await present(
+          { event: "permission", tool: permissionType, message, sessionID: props.sessionID },
+          () => dispatcher.showPermissionRequest(permissionType, message, config.sounds.permission, terminal.bundleId),
+        )
+        if (!result) return
 
-        log(`Showing permission notification: ${permissionType} - ${message}`)
-        isShowingNotification = true
+        // Map notification action to permission response
+        const action = result.action.toLowerCase()
+        let reply: "once" | "always" | "reject" | null = null
 
-        try {
-          log("Calling dispatcher.showPermissionRequest...")
-          const result = await dispatcher.showPermissionRequest(
-            permissionType,
-            message,
-            config.sounds.permission,
-            terminal.bundleId,
-          )
-
-          log(`Permission result: action=${result.action}, activated=${result.activated}`)
-
-          // Map notification action to permission response
-          const action = result.action.toLowerCase()
-          let reply: "once" | "always" | "reject" | null = null
-
-          if (action === "accept") {
-            reply = "once"
-          } else if (action === "always") {
-            reply = "always"
-          } else if (action === "reject") {
-            reply = "reject"
-          }
-
-          // Send permission reply via SDK client
-          if (reply && props.id && props.sessionID) {
-            try {
-              log(`Sending permission reply: ${reply} for ${props.id} (session: ${props.sessionID})`)
-              await client.postSessionIdPermissionsPermissionId({
-                path: {
-                  id: props.sessionID,
-                  permissionID: props.id,
-                },
-                body: {
-                  response: reply,
-                },
-              })
-              log(`Permission reply sent successfully`)
-            } catch (replyErr) {
-              log(`Error sending permission reply: ${replyErr}`)
-            }
-          }
-
-          // Focus terminal if config allows and action was not dismiss
-          // "view" means user clicked notification body to open terminal
-          if (result.activated && config.focusAfterAction && action !== "dismissed") {
-            focusTerminal(terminal)
-          }
-        } catch (err) {
-          log(`Error showing notification: ${err}`)
-        } finally {
-          isShowingNotification = false
+        if (action === "accept") {
+          reply = "once"
+        } else if (action === "always") {
+          reply = "always"
+        } else if (action === "reject") {
+          reply = "reject"
         }
+
+        // Send permission reply via SDK client
+        if (reply && props.id && props.sessionID) {
+          try {
+            log(`Sending permission reply: ${reply} for ${props.id} (session: ${props.sessionID})`)
+            await client.postSessionIdPermissionsPermissionId({
+              path: {
+                id: props.sessionID,
+                permissionID: props.id,
+              },
+              body: {
+                response: reply,
+              },
+            })
+            log(`Permission reply sent successfully`)
+          } catch (replyErr) {
+            log(`Error sending permission reply: ${replyErr}`)
+          }
+        }
+
+        focusAfter(result)
         return
       }
 
@@ -230,6 +230,7 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
 
         const props = (event as { properties: unknown }).properties as {
           id: string
+          sessionID?: string
           questions?: Array<{ question?: string }>
         }
 
@@ -238,40 +239,7 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
         if (seenRequests.has(props.id)) return
         seenRequests.add(props.id)
 
-        if (shouldSuppress(config, false)) {
-          log("Suppressed by config")
-          return
-        }
-
-        if (isTerminalFocused(terminal)) {
-          log("Terminal is focused, skipping")
-          return
-        }
-
-        if (isShowingNotification) {
-          log("Already showing a notification, skipping")
-          return
-        }
-
-        isShowingNotification = true
-
-        try {
-          const result = await dispatcher.showQuestion(
-            props.questions?.[0]?.question ?? "Opencode has a question for you",
-            config.sounds.permission,
-            terminal.bundleId,
-          )
-
-          log(`Question result: action=${result.action}, activated=${result.activated}`)
-
-          if (result.activated && config.focusAfterAction && result.action.toLowerCase() !== "dismiss") {
-            focusTerminal(terminal)
-          }
-        } catch (err) {
-          log(`Error showing notification: ${err}`)
-        } finally {
-          isShowingNotification = false
-        }
+        await presentQuestion(props.questions?.[0]?.question, props.sessionID)
         return
       }
 
@@ -290,6 +258,7 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
           const props = event.properties as {
             part?: {
               id?: string
+              sessionID?: string
               type?: string
               tool?: string
               state?: { status?: string }
@@ -313,39 +282,7 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
 
             log(` message.part.updated: AskUserQuestion detected, id=${callId}`)
 
-            if (shouldSuppress(config, false)) {
-              log(` Suppressed by config`)
-              return
-            }
-
-            if (isTerminalFocused(terminal)) {
-              log(` Terminal is focused, skipping`)
-              return
-            }
-
-            if (isShowingNotification) {
-              log(` Already showing a notification, skipping`)
-              return
-            }
-
-            const firstQuestion = part.input?.questions?.[0]?.question
-            const message = firstQuestion ?? "Opencode has a question for you"
-
-            log(` Showing question notification: ${message.slice(0, 50)}...`)
-            isShowingNotification = true
-
-            try {
-              const result = await dispatcher.showQuestion(message, config.sounds.permission, terminal.bundleId)
-
-              log(` Question result: action=${result.action}, activated=${result.activated}`)
-
-              // Focus terminal if config allows and action was not dismiss
-              if (result.activated && config.focusAfterAction && result.action.toLowerCase() !== "dismiss") {
-                focusTerminal(terminal)
-              }
-            } finally {
-              isShowingNotification = false
-            }
+            await presentQuestion(part.input?.questions?.[0]?.question, part.sessionID)
           }
           break
         }
@@ -388,39 +325,7 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
 
               log(` message.updated: AskUserQuestion detected, id=${callId}`)
 
-              if (shouldSuppress(config, false)) {
-                log(` Suppressed by config`)
-                return
-              }
-
-              if (isTerminalFocused(terminal)) {
-                log(` Terminal is focused, skipping`)
-                return
-              }
-
-              if (isShowingNotification) {
-                log(` Already showing a notification, skipping`)
-                return
-              }
-
-              const firstQuestion = p.input?.questions?.[0]?.question
-              const message = firstQuestion ?? "Opencode has a question for you"
-
-              log(` Showing question notification: ${message.slice(0, 50)}...`)
-              isShowingNotification = true
-
-              try {
-                const result = await dispatcher.showQuestion(message, config.sounds.permission, terminal.bundleId)
-
-                log(` Question result: action=${result.action}, activated=${result.activated}`)
-
-                // Focus terminal if config allows and action was not dismiss
-                if (result.activated && config.focusAfterAction && result.action.toLowerCase() !== "dismiss") {
-                  focusTerminal(terminal)
-                }
-              } finally {
-                isShowingNotification = false
-              }
+              await presentQuestion(p.input?.questions?.[0]?.question, info.sessionID)
               return
             }
           }
@@ -433,90 +338,46 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
           hasNotifiedIdle = false
 
           const props = event.properties
+          const message = props.title ?? "Permission requested"
+          const result = await present(
+            { event: "permission", tool: props.type, message, sessionID: props.sessionID },
+            () => dispatcher.showPermissionRequest(props.type, message, config.sounds.permission, terminal.bundleId),
+          )
 
-          console.log(`[opencode-notify] permission.updated: id=${props.id}, type=${props.type}`)
-
-          if (shouldSuppress(config, false)) {
-            log(` Suppressed by config`)
-            return
-          }
-
-          if (isTerminalFocused(terminal)) {
-            log(` Terminal is focused, skipping`)
-            return
-          }
-
-          if (isShowingNotification) {
-            log(` Already showing a notification, skipping`)
-            return
-          }
-
-          const command = props.title ?? "Permission requested"
-          console.log(`[opencode-notify] Showing permission.updated notification: ${props.type} - ${command}`)
-          isShowingNotification = true
-
-          try {
-            const result = await dispatcher.showPermissionRequest(
-              props.type,
-              command,
-              config.sounds.permission,
-              terminal.bundleId,
-            )
-
-            console.log(`[opencode-notify] Permission result: action=${result.action}, activated=${result.activated}`)
-
-            // Focus terminal so user can respond to the permission there
-            // (No HTTP reply needed - user responds directly in terminal)
-            if (config.focusAfterAction && result.action.toLowerCase() !== "dismiss") {
-              focusTerminal(terminal)
-            }
-          } finally {
-            isShowingNotification = false
-          }
+          // Focus terminal so user can respond to the permission there
+          // (No HTTP reply needed - user responds directly in terminal)
+          if (result) focusAfter(result)
           break
         }
 
         case "session.error": {
           const props = event.properties
 
-          if (shouldSuppress(config, false)) {
-            return
-          }
-
-          if (isTerminalFocused(terminal)) {
-            return
-          }
-
           // Extract message from the error union type
           const errorData = props.error?.data as { message?: string } | undefined
           const message = errorData?.message ?? "An error occurred"
-          await dispatcher.showError(message, config.sounds.error, terminal.bundleId)
+          const result = await present({ event: "error", message, sessionID: props.sessionID }, () =>
+            dispatcher.showError(message, config.sounds.error, terminal.bundleId),
+          )
+          if (result) focusAfter(result)
           break
         }
 
         case "session.idle": {
-          if (!config.notifyOnIdle) {
+          if (!config.notifyOnIdle && !webhook.wants("idle")) {
             return
           }
 
           if (hasNotifiedIdle) {
             return
           }
-
-          if (shouldSuppress(config, false)) {
-            return
-          }
-
-          if (isTerminalFocused(terminal)) {
-            return
-          }
-
           hasNotifiedIdle = true
-          await dispatcher.showSessionComplete(
-            "Agent has stopped and is waiting for input",
-            config.sounds.permission,
-            terminal.bundleId,
+
+          const message = "Agent has stopped and is waiting for input"
+          const result = await present({ event: "idle", message, sessionID: event.properties.sessionID }, () =>
+            dispatcher.showSessionComplete(message, config.sounds.permission, terminal.bundleId),
           )
+          if (result) focusAfter(result)
           break
         }
       }
@@ -542,46 +403,9 @@ export const opencodeNotifyPlugin: Plugin = async ({ client }) => {
       }
       notifiedToolCalls.add(callId)
 
-      if (shouldSuppress(config, false)) {
-        log(` Suppressed by config`)
-        return
-      }
-
-      if (isTerminalFocused(terminal)) {
-        log(` Terminal is focused, skipping`)
-        return
-      }
-
-      if (isShowingNotification) {
-        log(` Already showing a notification, skipping`)
-        return
-      }
-
       // Extract question text from tool arguments
-      const args = output.args as
-        | {
-            questions?: Array<{ question?: string }>
-          }
-        | undefined
-
-      const firstQuestion = args?.questions?.[0]?.question
-      const message = firstQuestion ?? "Opencode has a question for you"
-
-      log(` Showing question notification (tool.execute.before): ${message.slice(0, 50)}...`)
-      isShowingNotification = true
-
-      try {
-        const result = await dispatcher.showQuestion(message, config.sounds.permission, terminal.bundleId)
-
-        log(` Question result: action=${result.action}, activated=${result.activated}`)
-
-        // Focus terminal if config allows and action was not dismiss
-        if (result.activated && config.focusAfterAction && result.action.toLowerCase() !== "dismiss") {
-          focusTerminal(terminal)
-        }
-      } finally {
-        isShowingNotification = false
-      }
+      const args = output.args as { questions?: Array<{ question?: string }> } | undefined
+      await presentQuestion(args?.questions?.[0]?.question, input.sessionID)
     },
   }
 }
