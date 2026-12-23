@@ -10,5 +10,5 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["tui.tsx"]
+  "include": ["tui.tsx", "tui.test.ts"]
 }

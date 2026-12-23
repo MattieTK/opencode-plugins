@@ -4,7 +4,7 @@ An [OpenCode](https://opencode.ai) V2 TUI plugin that changes how follow-up prom
 
 ## Features
 
-- **Queue on `Return` while running** – When the current session is running and the main prompt is focused (not shell mode or secondary inputs like permission rejections), pressing `Return` dispatches `prompt.queue`.
+- **Queue on `Return` while running** – When the current session is running and the main prompt is focused (not shell mode or secondary inputs like permission rejections), pressing `Return` dispatches `prompt.queue`. Commands that take arguments, such as `/btw`, cannot be queued, so they run straight away.
 - **Edit last queued prompt with `Up`** – When the prompt is empty and the last user message is still pending in the queue, pressing `Up` restores it into the composer without interrupting the agent or reverting completed turns.
 - **Queued prompt list (`session.composer.top`)** – Renders each queued prompt above the composer with a `[steer]` button that promotes that inbox item to `"steer"` delivery.
 
@@ -32,6 +32,7 @@ To avoid overriding `Return` or `Up` in permission prompts, form inputs, or shel
 
 ```sh
 pnpm run typecheck
+pnpm run test
 ```
 
 ## Licence
