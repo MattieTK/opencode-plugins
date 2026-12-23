@@ -59,17 +59,15 @@ The `opencode-notify` tests and build also need [Bun](https://bun.sh).
 
 ## Publishing
 
-Each package is configured with `"publishConfig": { "access": "public" }`. From the repository root:
+Change a package's `version` in a pull request. When it is merged to `main`, the [Publish workflow](./.github/workflows/publish.yml) runs the checks and publishes every package whose version is not on npm yet. Pull requests run the same checks and build, without publishing.
+
+It uses npm [trusted publishing](https://docs.npmjs.com/trusted-publishers), so there is no npm token. To set up a package, log in to npm and run this once, less than two days before its next release:
 
 ```sh
-# Publish a single package
-pnpm --filter @mattietk/opencode-clef-guard publish
-
-# Or publish all packages that have an unpublished version
-pnpm -r publish
+npm trust github <package> --repo MattieTK/opencode-plugins --file publish.yml --allow-publish
 ```
 
-Publish `opencode-notify` from a Mac. Its `prepack` script builds the package, including the macOS popup app, and stops the publish if that app is missing.
+npm removes a new trusted publisher that isn't used within two days. A brand new package has to be published by hand first.
 
 ## Licence
 
